@@ -21,4 +21,13 @@ add_executable(sonicDeckStreamDockHello
   SonicDeckPlugin.cpp
 )
 
-target_link_libraries(sonicDeckStreamDockHello PRIVATE StreamDockSDK)
+target_link_libraries(sonicDeckStreamDockHello PRIVATE
+  StreamDockSDK
+  bcrypt
+  crypt32
+  gdiplus
+  ole32
+  shell32
+  winhttp
+  ws2_32
+)

@@ -23,17 +23,8 @@ void HSDConnectionManager::OnOpen(WebsocketClient* inClient, websocketpp::connec
     mWebsocket.send(mConnectionHandle, jsonObject.dump(), websocketpp::frame::opcode::text, ec);
 }
 
-void HSDConnectionManager::OnFail(WebsocketClient* inClient, websocketpp::connection_hdl inConnectionHandler) {
-    std::string reason;
-
-    if (inClient) {
-        WebsocketClient::connection_ptr connection = inClient->get_con_from_hdl(inConnectionHandler);
-        if (connection) {
-            reason = connection->get_ec().message();
-        }
-    }
-
-    HSDLogger::LogMessage("Failed with reason: {}" + reason);
+void HSDConnectionManager::OnFail(WebsocketClient*, websocketpp::connection_hdl) {
+    HSDLogger::LogMessage("WebSocket connection failed.");
 
     if (mAsioContext) {
         HSDLogger::LogMessage("Stopping ASIO context");
@@ -41,17 +32,8 @@ void HSDConnectionManager::OnFail(WebsocketClient* inClient, websocketpp::connec
     }
 }
 
-void HSDConnectionManager::OnClose(WebsocketClient* inClient, websocketpp::connection_hdl inConnectionHandler) {
-    std::string reason;
-
-    if (inClient) {
-        WebsocketClient::connection_ptr connection = inClient->get_con_from_hdl(inConnectionHandler);
-        if (connection) {
-            reason = connection->get_remote_close_reason();
-        }
-    }
-
-    HSDLogger::LogMessage("Close with reason: " + reason);
+void HSDConnectionManager::OnClose(WebsocketClient*, websocketpp::connection_hdl) {
+    HSDLogger::LogMessage("WebSocket connection closed.");
 
     if (mAsioContext) {
         HSDLogger::LogMessage("Stopping ASIO context");
@@ -62,7 +44,6 @@ void HSDConnectionManager::OnClose(WebsocketClient* inClient, websocketpp::conne
 void HSDConnectionManager::OnMessage(websocketpp::connection_hdl, WebsocketClient::message_ptr inMsg) {
     if (inMsg && inMsg->get_opcode() == websocketpp::frame::opcode::text) {
         std::string message = inMsg->get_payload();
-        HSDLogger::LogMessage("OnMessage: " + message);
 
         try {
             json receivedJson = json::parse(message);
@@ -182,7 +163,7 @@ void HSDConnectionManager::Run() {
         std::string uri = "ws://127.0.0.1:" + std::to_string(mPort);
         WebsocketClient::connection_ptr connection = mWebsocket.get_connection(uri, ec);
         if (ec) {
-            HSDLogger::LogMessage("Connect initialization error: " + ec.message());
+            HSDLogger::LogMessage("WebSocket connection initialization failed.");
             return;
         }
         mConnectionHandle = connection->get_handle();
@@ -199,8 +180,7 @@ void HSDConnectionManager::Run() {
     catch (websocketpp::exception const& e) {
         // Prevent an unused variable warning in release builds
         (void)e;
-        std::string whatString = e.what();
-        HSDLogger::LogMessage("Websocket threw an exception: " + whatString);
+        HSDLogger::LogMessage("WebSocket operation failed.");
     }
 }
 

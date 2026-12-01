@@ -1,9 +1,13 @@
 {
-  "Name": "Sonic Deck Hello",
-  "Description": "A tiny C++ plugin to test Stream Dock plugin loading and key events.",
+  "Name": "Sonic Deck",
+  "Description": "Control Spotify playback from Stream Dock.",
   "Category": "Sonic Deck",
   "com.sonicdeck.streamdock.hello.hello": {
-    "Name": "Hello Sonic Deck",
-    "Tooltip": "Press to test Sonic Deck"
+    "Name": "Spotify Play / Pause",
+    "Tooltip": "Connect Spotify in the key inspector, then press to toggle playback"
+  },
+  "com.sonicdeck.streamdock.hello.nowplaying": {
+    "Name": "Spotify Now Playing",
+    "Tooltip": "Show the current Spotify track and artist; connect in the key inspector"
   }
 }

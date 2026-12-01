@@ -1,6 +1,6 @@
-# Sonic Deck Hello (C++)
+# Sonic Deck Spotify (C++)
 
-This minimal MiraBox Stream Dock plugin exercises plugin loading and key events. Add **Hello Sonic Deck** to a key. It displays **Press me** and changes to **It works!** with the Stream Dock success indicator when pressed.
+This MiraBox Stream Dock plugin signs in to Spotify using Authorization Code with PKCE and provides **Spotify Play / Pause** and **Spotify Now Playing** keys. Both keys have a Spotify connection inspector for connecting or disconnecting the shared account. The Spotify app Client ID is built into the plugin, so users do not need to configure it. The refresh token is shared across keys for the current Windows user. Playback status refreshes every two seconds, with visible keys sharing the same Spotify response. Now Playing scales its title and artist text to fit the key image and truncates exceptionally long text with an ellipsis.
 
 ## Requirements
 
@@ -20,9 +20,15 @@ Copy-Item cpp/build/Release/sonicDeckStreamDockHello.exe com.sonicdeck.streamdoc
 Copy-Item -Recurse com.sonicdeck.streamdock.hello.sdPlugin "$env:APPDATA/Hotspot/StreamDock/plugins/"
 ```
 
-Restart Stream Dock, find **Hello Sonic Deck** in the action list, and drag it onto a key. Press the key; its title should change and the success indicator should flash.
+Restart Stream Dock and drag **Spotify Play / Pause** or **Spotify Now Playing** onto a key. Open that key's inspector and choose **Connect Spotify**. The browser will ask you to authorize playback control. Once connected, Play / Pause toggles playback and Now Playing shows the current track and artists. Choose **Disconnect Spotify** in either key's inspector to clear the shared saved sign-in token and cached access token. Both keys update to reflect the shared connection state.
 
-This test has been completed successfully on the project owner's Windows setup. It confirms plugin loading and key events only; Spotify integration is not implemented in this prototype.
+The plugin requests `user-read-playback-state` and `user-modify-playback-state` to determine whether playback is active and then pause or resume it. When Spotify has no current playback snapshot, the key tries to resume Spotify's remembered context; if none is available, it prompts you to start playback in Spotify. The key does not choose a new track or playlist. Spotify requires Premium for these playback endpoints and an active device for playback changes. Refresh tokens are stored in the current Windows user's roaming AppData and protected with DPAPI. Access tokens, refresh tokens, authorization codes, and token response bodies are never written to plugin logs. No Spotify client secret is used or stored.
+
+The redirect listener binds only to `127.0.0.1` and waits up to three minutes for the browser callback. If port 43821 is occupied, close the conflicting app and retry. Refresh tokens are stored in `%APPDATA%\SonicDeck\spotify-token.bin` and protected with DPAPI.
+
+This prototype has not yet been built or tested against a Spotify account after the PKCE integration was added.
+
+The connection inspector and shared account behavior can be checked with `node tests/spotify-onboarding.test.cjs` from the repository root. To manually test a fresh sign-in, build and install the plugin, remove `%APPDATA%\SonicDeck\spotify-token.bin`, restart Stream Dock, add either action, and choose **Connect Spotify** in its inspector. A complete PKCE and playback check requires authorizing with a Spotify account.
 
 The CMake project uses the dependency archives bundled in `cpp/StreamDockCPPSDK/Vendor`; the first CMake configure extracts those local archives. This folder is a development plugin, not a signed or store-ready release package.
 

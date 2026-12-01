@@ -2,16 +2,34 @@
   "Actions": [
     {
       "Icon": "images/actions/actionIcon",
-      "Name": "Hello Sonic Deck",
+      "Name": "Spotify Play / Pause",
+      "PropertyInspectorPath": "spotify-inspector-v2.html",
       "States": [
         {
-          "Image": "images/actions/helloDefault"
+          "Image": "images/actions/playState"
+        },
+        {
+          "Image": "images/actions/pauseState"
         }
       ],
       "Controllers": ["Keypad"],
       "SupportedInMultiActions": false,
-      "Tooltip": "Press to test Sonic Deck",
+      "Tooltip": "Sign in to Spotify, then press to toggle playback",
       "UUID": "com.sonicdeck.streamdock.hello.hello"
+    },
+    {
+      "Icon": "images/actions/actionIcon",
+      "Name": "Spotify Now Playing",
+      "PropertyInspectorPath": "spotify-inspector-v2.html",
+      "States": [
+        {
+          "Image": "images/actions/actionIcon"
+        }
+      ],
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Show the current Spotify track and artist",
+      "UUID": "com.sonicdeck.streamdock.hello.nowplaying"
     }
   ],
   "SDKVersion": 3,
@@ -20,10 +38,10 @@
   "CategoryIcon": "images/icons/pluginIcon",
   "CodePath": "sonicDeckStreamDockHello.exe",
   "CodePathWin": "sonicDeckStreamDockHello.exe",
-  "Description": "A tiny C++ plugin to test Stream Dock plugin loading and key events.",
-  "Name": "Sonic Deck Hello",
+  "Description": "Control Spotify playback from Stream Dock with secure PKCE sign-in.",
+  "Name": "Sonic Deck",
   "Icon": "images/icons/pluginIcon",
-  "Version": "0.1.0",
+  "Version": "0.3.0",
   "OS": [
     {
       "Platform": "windows",

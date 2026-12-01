@@ -39,8 +39,8 @@ The actions will have a consistent visual style, recognizable at Stream Dock but
 ### First use
 
 1. The user installs Sonic Deck in MiraBox Stream Dock software and adds the desired actions to keys.
-2. On first use of a Spotify action, Sonic Deck asks the user to connect Spotify and opens Spotify's authorization page.
-3. After authorization, the user returns to Stream Dock and presses a control key. Sonic Deck shows a short status or error if setup is incomplete.
+2. From either Spotify action's inspector, the user can connect an account and open Spotify's authorization page, or disconnect the shared account.
+3. After authorization, the user returns to Stream Dock and presses a control key. Sonic Deck shows a short status or error if Spotify is disconnected or playback is unavailable.
 4. The Now Playing key begins showing the current song and artist when Spotify playback information is available.
 
 ### Normal use
@@ -57,7 +57,7 @@ The January beta is ready when all of these are true:
 2. With a connected, eligible Spotify account and an active playback device, play/pause, previous, and next commands work and report failures clearly.
 3. Open Spotify launches or foregrounds the Spotify desktop app on the supported release platform.
 4. Now Playing shows the current track title and artist, updates on track changes, and handles no playback and unavailable metadata without showing stale details.
-5. The user can connect and disconnect Spotify through the documented flow; credentials are not included in logs or the distributable package.
+5. The user can connect and disconnect Spotify through the documented flow; access tokens, refresh tokens, authorization codes, and message payloads are not written to plugin logs or included in the distributable package.
 6. Temporary network/API failures do not crash the Stream Dock plugin. The plugin displays a useful state and can recover when service returns.
 7. A clean installation guide, troubleshooting notes, beta package, and version number are included.
 8. The beta can be shared with the project owner and a few testers who are permitted to use the Spotify app integration.
@@ -102,7 +102,7 @@ The work is split into four stages. Each stage has a clear result so we can spot
 
 Before building every button, confirm that Sonic Deck can be made into a MiraBox Stream Dock plugin and can connect to Spotify on Windows. Get one Spotify command working and confirm that Sonic Deck can read the current playback state. Check that the project owner's Spotify developer account and the intended few testers can be added to the app.
 
-**Progress:** The Hello Sonic Deck prototype now builds and runs in Stream Dock, and a key press produces the expected title change and success indicator. SDK version 3 and the `.sdPlugin` directory bundle format are recorded above. Spotify sign-in, a playback command, and playback-state reading are still outstanding, so the full Stage 1 exit criteria are not yet met.
+**Progress:** The prototype now includes Spotify PKCE sign-in, Play / Pause, Now Playing, and per-key connect/disconnect controls with a shared protected token. SDK version 3 and the `.sdPlugin` directory bundle format are recorded above. Full Spotify-account authorization and playback validation still need to be completed on the target Windows setup.
 
 **Ready to move on when:** the plugin can connect to Spotify, send a command, and receive playback information on the target Windows setup; the Stream Dock loader/package check is already complete.
 

@@ -31,7 +31,7 @@ void HSDPlugin::KeyDownForAction(
   auto action = EventAction(inAction, inContext);
   if (!action)
   {
-    HSDLogger::LogMessage("No action for keydown - " + inAction + " " + inContext);
+    HSDLogger::LogMessage("No action for keydown.");
     return;
   }
   action->KeyDown(inPayload);
@@ -46,7 +46,7 @@ void HSDPlugin::KeyUpForAction(
   auto action = EventAction(inAction, inContext);
   if (!action)
   {
-    HSDLogger::LogMessage("No action for keyup - " + inAction + " " + inContext);
+    HSDLogger::LogMessage("No action for keyup.");
     return;
   }
   action->KeyUp(inPayload);
@@ -61,7 +61,7 @@ void HSDPlugin::DialDownForAction(
   auto action = EventAction(inAction, inContext);
   if (!action)
   {
-    HSDLogger::LogMessage("No action for dialPress - " + inAction + " " + inContext);
+    HSDLogger::LogMessage("No action for dial press.");
     return;
   }
   action->DialDown(inPayload);
@@ -76,7 +76,7 @@ void HSDPlugin::DialUpForAction(
   auto action = EventAction(inAction, inContext);
   if (!action)
   {
-    HSDLogger::LogMessage("No action for dialPress - " + inAction + " " + inContext);
+    HSDLogger::LogMessage("No action for dial release.");
     return;
   }
   action->DialUp(inPayload);
@@ -91,7 +91,7 @@ void HSDPlugin::DialRotateForAction(
   auto action = EventAction(inAction, inContext);
   if (!action)
   {
-    HSDLogger::LogMessage("No action for dialRotate - " + inAction + " " + inContext);
+    HSDLogger::LogMessage("No action for dial rotation.");
     return;
   }
   int ticks(inPayload["ticks"]);
@@ -115,7 +115,7 @@ void HSDPlugin::WillAppearForAction(
   auto action = EventAction(inAction, inContext);
   if (!action)
   {
-    HSDLogger::LogMessage("No action for WillAppear - " + inAction + " " + inContext);
+    HSDLogger::LogMessage("No action for WillAppear.");
     return;
   }
   action->WillAppear(inPayload);
@@ -130,7 +130,7 @@ void HSDPlugin::WillDisappearForAction(
     auto action = FindAction(inAction, inContext);
     if (!action)
     {
-        HSDLogger::LogMessage("No action for WillDisAppear - " + inAction + " " + inContext);
+        HSDLogger::LogMessage("No action for WillDisAppear.");
         return;
     }
     action->WillDisAppear(inPayload);
@@ -145,7 +145,7 @@ void HSDPlugin::SendToPlugin(
   auto action = EventAction(inAction, inContext);
   if (!action)
   {
-    HSDLogger::LogMessage("Received plugin request for unknown action " + inAction + " " + inContext);
+    HSDLogger::LogMessage("Received plugin request for unknown action.");
     return;
   }
   action->SendToPlugin(inPayload);
@@ -160,7 +160,7 @@ void HSDPlugin::DidReceiveSettings(
   auto action = EventAction(inAction, inContext);
   if (!action)
   {
-    HSDLogger::LogMessage("No action for DidReceiveSettings: " + inAction + " " + inContext);
+    HSDLogger::LogMessage("No action for DidReceiveSettings.");
     return;
   }
   action->DidReceiveSettings(inPayload);

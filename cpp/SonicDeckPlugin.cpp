@@ -5,6 +5,7 @@
 
 namespace {
 const std::string helloActionId = "com.sonicdeck.streamdock.hello.hello";
+const std::string nowPlayingActionId = "com.sonicdeck.streamdock.hello.nowplaying";
 }
 
 std::shared_ptr<HSDAction> SonicDeckPlugin::GetOrCreateAction(
@@ -15,15 +16,16 @@ std::shared_ptr<HSDAction> SonicDeckPlugin::GetOrCreateAction(
         return existing->second;
     }
 
-    if (action != helloActionId) {
-        HSDLogger::LogMessage("Unknown action requested: " + action);
+    if (action != helloActionId && action != nowPlayingActionId) {
+        HSDLogger::LogMessage("Unknown action requested.");
         return nullptr;
     }
 
     auto instance = std::make_shared<SonicDeckAction>(
         mConnectionManager,
         action,
-        context);
+        context,
+        action == nowPlayingActionId);
     actionsByContext.emplace(context, instance);
     return instance;
 }
