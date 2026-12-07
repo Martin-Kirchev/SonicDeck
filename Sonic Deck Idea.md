@@ -32,4 +32,4 @@ The January 2027 beta scope is narrower than this vision; see [Sonic Deck Produc
 
 ## Current implementation note
 
-The current C++ implementation keeps Stream Dock actions, shared Spotify helpers, and Now Playing image rendering in separate project modules. The code follows the project spacing conventions; live Spotify account and playback validation remains outstanding as described in the product specification.
+The current C++ implementation separates Stream Dock key behavior, OAuth callback handling, Spotify API and token handling, HTTP transport, protected token storage, shared URL helpers, and Now Playing image rendering into project modules. Live Spotify account and playback validation remains outstanding as described in the product specification.

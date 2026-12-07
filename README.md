@@ -20,7 +20,7 @@ Buttons show playback state and provide feedback for unavailable, disconnected, 
 
 ## Code organization
 
-The C++ action handles Stream Dock events, playback polling, and key feedback. Shared URL, OAuth callback parsing, and error-label utilities are in `cpp/SpotifyHelpers.cpp`; Now Playing card rendering and PNG encoding are isolated in `cpp/TrackTextImageRenderer.cpp`. Project-owned C++ source, headers, and helper tests follow the blank-line spacing shown in `AGENTS.md`. The MiraBox SDK under `cpp/StreamDockCPPSDK` remains vendored and unchanged.
+The C++ action handles Stream Dock events, playback polling, and key feedback. OAuth callback handling is in `cpp/SonicDeckOAuthAction.cpp`; PKCE and shared sign-in state are in `cpp/SpotifyAuth.cpp`; Spotify API and access-token handling are in `cpp/SpotifyClient.cpp`; WinHTTP transport and DPAPI token storage are isolated in `cpp/SpotifyHttp.cpp` and `cpp/SpotifyTokenStore.cpp`. URL and callback parsing helpers remain in `cpp/SpotifyHelpers.cpp`, and Now Playing image rendering is in `cpp/TrackTextImageRenderer.cpp`. The MiraBox SDK under `cpp/StreamDockCPPSDK` remains vendored and unchanged.
 
 ## Spotify connection and requirements
 

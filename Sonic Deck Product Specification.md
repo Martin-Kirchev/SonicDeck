@@ -96,7 +96,7 @@ These constraints must be checked early, before promising tester access. Spotify
 
 ### Current code organization
 
-The project-owned C++ implementation is split between the Stream Dock action and plugin classes, shared Spotify helper utilities, and a dedicated `TrackTextImageRenderer` module for Now Playing text artwork. C++ source, headers, and helper tests use the spacing convention in `AGENTS.md`. This structural cleanup does not change the beta feature scope or the outstanding live Spotify validation requirement. The vendored MiraBox SDK remains unchanged.
+The project-owned C++ implementation separates Stream Dock key and playback behavior (`SonicDeckAction`), OAuth callback orchestration (`SonicDeckOAuthAction`), PKCE and sign-in state (`SpotifyAuth`), Spotify API and access-token handling (`SpotifyClient`), HTTPS transport (`SpotifyHttp`), protected refresh-token storage (`SpotifyTokenStore`), shared URL and error helpers (`SpotifyHelpers`), and Now Playing text rendering (`TrackTextImageRenderer`). This organization does not change the beta feature scope or the outstanding live Spotify validation requirement. The vendored MiraBox SDK remains unchanged.
 
 ## 8. Plan for finishing by January 2027
 

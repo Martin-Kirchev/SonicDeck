@@ -18,7 +18,12 @@ add_subdirectory(StreamDockCPPSDK/StreamDockSDK)
 add_executable(SonicDeck
   main.cpp
   SonicDeckAction.cpp
+  SonicDeckOAuthAction.cpp
+  SpotifyAuth.cpp
+  SpotifyClient.cpp
+  SpotifyHttp.cpp
   SpotifyHelpers.cpp
+  SpotifyTokenStore.cpp
   TrackTextImageRenderer.cpp
   SonicDeckPlugin.cpp
 )
