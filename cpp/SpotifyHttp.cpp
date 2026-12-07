@@ -13,7 +13,6 @@ std::wstring toWideString(const std::string& utf8Text) {
 
     if (utf8Text.empty())
         return {};
-
     const int wideCharacterCount = MultiByteToWideChar(
         CP_UTF8, 0, utf8Text.data(), static_cast<int>(utf8Text.size()), nullptr, 0);
 
@@ -23,7 +22,6 @@ std::wstring toWideString(const std::string& utf8Text) {
                         wideString.data(), wideCharacterCount);
 
     return wideString;
-
 }
 
 } // namespace
@@ -119,7 +117,6 @@ Response sendRequest(const wchar_t* hostName, const wchar_t* requestPath,
         throw std::runtime_error("Spotify HTTPS request failed");
 
     return response;
-
 }
 
 } // namespace SpotifyHttp

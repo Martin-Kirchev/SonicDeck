@@ -21,7 +21,6 @@ void SonicDeckAction::connectSpotify() {
 
     if (!SpotifyAuth::tryBeginSignIn())
         return;
-
     const auto signInGeneration = SpotifyAuth::generation();
 
     setSpotifyAuthStatus("Opening Spotify sign-in in your browser…");

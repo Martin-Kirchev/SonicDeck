@@ -11,15 +11,11 @@ int getHexDigit(char characterValue) {
 
     if (characterValue >= '0' && characterValue <= '9')
         return characterValue - '0';
-
     if (characterValue >= 'a' && characterValue <= 'f')
         return characterValue - 'a' + 10;
-
     if (characterValue >= 'A' && characterValue <= 'F')
         return characterValue - 'A' + 10;
-
     return -1;
-
 }
 
 } // namespace
@@ -46,7 +42,6 @@ std::string urlEncode(const std::string& textToEncode) {
 
     }
     return encodedText.str();
-
 }
 
 std::string urlDecode(const std::string& textToDecode) {
@@ -77,7 +72,6 @@ std::string urlDecode(const std::string& textToDecode) {
 
     }
     return decodedText;
-
 }
 
 std::string extractQueryParameter(const std::string& requestUrl, const std::string& parameterName) {
@@ -86,7 +80,6 @@ std::string extractQueryParameter(const std::string& requestUrl, const std::stri
 
     if (queryStartPosition == std::string::npos)
         return {};
-
     std::istringstream queryStream(requestUrl.substr(queryStartPosition + 1));
 
     std::string parameterPair;
@@ -98,10 +91,8 @@ std::string extractQueryParameter(const std::string& requestUrl, const std::stri
         if (equalsSignPosition != std::string::npos &&
             parameterPair.substr(0, equalsSignPosition) == parameterName)
             return urlDecode(parameterPair.substr(equalsSignPosition + 1));
-
     }
     return {};
-
 }
 
 std::string htmlEscape(const std::string& textToEscape) {
@@ -146,7 +137,6 @@ std::string htmlEscape(const std::string& textToEscape) {
 
     }
     return escapedText;
-
 }
 
 std::string encodeBase64Url(const unsigned char* inputBytes, std::size_t inputByteCount) {
@@ -180,62 +170,46 @@ std::string encodeBase64Url(const unsigned char* inputBytes, std::size_t inputBy
 
     }
     return encodedText;
-
 }
 
 std::string createTrackChangeErrorLabel(unsigned int httpStatusCode) {
 
     if (httpStatusCode == 401)
         return "Sign in again";
-
     if (httpStatusCode == 403)
         return "Premium required";
-
     if (httpStatusCode == 404)
         return "Start Spotify first";
-
     if (httpStatusCode == 429)
         return "Spotify busy. Try again";
-
     if (httpStatusCode >= 500)
         return "Spotify unavailable";
-
     return "Track change failed";
-
 }
 
 std::string createTrackChangeExceptionLabel(const std::string& errorMessage) {
 
     if (errorMessage.find("Connect Spotify") != std::string::npos)
         return "Connect Spotify";
-
     if (errorMessage.find("expired") != std::string::npos)
         return "Sign in again";
-
     return "Track change failed";
-
 }
 
 std::string createPlaybackErrorLabel(const std::string& errorMessage) {
 
     if (errorMessage.find("HTTP 404") != std::string::npos)
         return "Open Spotify";
-
     if (errorMessage.find("HTTP 401") != std::string::npos ||
         errorMessage.find("expired") != std::string::npos)
         return "Sign in again";
-
     if (errorMessage.find("HTTP 403") != std::string::npos)
         return "Check account";
-
     if (errorMessage.find("HTTP 429") != std::string::npos)
         return "Try again";
-
     if (errorMessage.find("Connect Spotify") != std::string::npos)
         return "Connect Spotify";
-
     return "Check Spotify";
-
 }
 
 } // namespace SpotifyHelpers

@@ -33,7 +33,6 @@ SonicDeckAction::~SonicDeckAction() {
 std::string SonicDeckAction::getSpotifyClientId() {
 
     return SpotifyAuth::clientId();
-
 }
 
 void SonicDeckAction::WillAppear(const nlohmann::json&) {
@@ -67,7 +66,6 @@ void SonicDeckAction::SendToPlugin(const nlohmann::json& actionPayload) {
                                  {"connecting", isSignInInProgress}});
 
         return;
-
     }
     if (pluginEventName == "disconnect") {
 
@@ -97,7 +95,6 @@ void SonicDeckAction::SendToPlugin(const nlohmann::json& actionPayload) {
 
         }
         return;
-
     }
     if (pluginEventName == "connect")
         connectSpotify();
@@ -113,7 +110,6 @@ void SonicDeckAction::setSpotifyAuthStatus(const std::string& statusMessage) {
 std::string SonicDeckAction::getSpotifyAuthStatus() {
 
     return SpotifyAuth::getStatus();
-
 }
 
 void SonicDeckAction::stopPollingThread() {
@@ -257,11 +253,9 @@ void SonicDeckAction::KeyUp(const nlohmann::json&) {
         launchSpotify();
 
         return;
-
     }
     if (SpotifyAuth::isSignInInProgress())
         return;
-
     if (SpotifyClient::loadToken().empty()) {
 
         SetTitle("Connect Spotify");
@@ -269,11 +263,9 @@ void SonicDeckAction::KeyUp(const nlohmann::json&) {
         ShowAlert();
 
         return;
-
     }
     if (trackDisplayEnabled)
         return;
-
     if (isTrackSkipAction)
         skipToAdjacentTrack();
 
@@ -295,7 +287,6 @@ void SonicDeckAction::launchSpotify() {
 
             if (!IsWindowVisible(enumeratedWindow))
                 return TRUE;
-
             DWORD spotifyProcessId = 0;
 
             GetWindowThreadProcessId(enumeratedWindow, &spotifyProcessId);
@@ -305,7 +296,6 @@ void SonicDeckAction::launchSpotify() {
 
             if (!spotifyProcess)
                 return TRUE;
-
             wchar_t spotifyExecutablePath[MAX_PATH]{};
 
             DWORD executablePathLength = MAX_PATH;
@@ -321,13 +311,11 @@ void SonicDeckAction::launchSpotify() {
                                                         : spotifyExecutablePath,
                                                     L"Spotify.exe") != 0)
                 return TRUE;
-
             auto* windowSearchResult = reinterpret_cast<WindowSearch*>(windowSearchContext);
 
             windowSearchResult->spotifyWindowHandle = enumeratedWindow;
 
             return FALSE;
-
         },
         reinterpret_cast<LPARAM>(&spotifyWindowSearch));
 
@@ -338,7 +326,6 @@ void SonicDeckAction::launchSpotify() {
         SetForegroundWindow(spotifyWindowSearch.spotifyWindowHandle);
 
         return;
-
     }
     ShellExecuteW(nullptr, L"open", L"spotify:", nullptr, nullptr, SW_SHOWNORMAL);
 
@@ -348,7 +335,6 @@ void SonicDeckAction::skipToAdjacentTrack() {
 
     if (isActionBusy.exchange(true))
         return;
-
     std::lock_guard playbackRequestLock(playbackRequestMutex);
 
     SetTitle(isPreviousTrackAction ? "Going back…" : "Skipping…");
@@ -433,7 +419,6 @@ void SonicDeckAction::setTrackDisplay(const nlohmann::json& playbackSnapshot) {
         setTrackTextDisplay("No track playing", {});
 
         return;
-
     }
     const auto trackTitle = trackItem.value("name", std::string{});
 
@@ -463,7 +448,6 @@ void SonicDeckAction::setTrackDisplay(const nlohmann::json& playbackSnapshot) {
         setTrackTextDisplay("No track playing", {});
 
         return;
-
     }
     setTrackTextDisplay(trackTitle, artistNames);
 
@@ -474,7 +458,6 @@ void SonicDeckAction::setTrackTextDisplay(const std::string& trackTitle,
 
     if (displayedTrackTitle == trackTitle && displayedArtistNames == artistNames)
         return;
-
     displayedTrackTitle = trackTitle;
 
     displayedArtistNames = artistNames;
@@ -499,7 +482,6 @@ void SonicDeckAction::togglePlayback() {
 
     if (trackDisplayEnabled)
         return;
-
     const auto spotifyClientId = getSpotifyClientId();
 
     if (spotifyClientId.empty()) {
@@ -509,11 +491,9 @@ void SonicDeckAction::togglePlayback() {
         ShowAlert();
 
         return;
-
     }
     if (isActionBusy.exchange(true))
         return;
-
     std::lock_guard playbackRequestLock(playbackRequestMutex);
 
     SetTitle("Working…");
@@ -558,7 +538,6 @@ void SonicDeckAction::togglePlayback() {
             isActionBusy = false;
 
             return;
-
         }
         if (playbackResponse.statusCode != 200) {
 
@@ -582,7 +561,6 @@ void SonicDeckAction::togglePlayback() {
             isActionBusy = false;
 
             return;
-
         }
         shouldPlaybackBeActive = !isCurrentlyPlaying;
 

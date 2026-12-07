@@ -23,7 +23,6 @@ std::wstring getTokenFilePath() {
 
     if (SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &appDataPathPointer) != S_OK)
         return {};
-
     const std::wstring tokenFilePath = std::wstring(appDataPathPointer) + TOKEN_PATH;
 
     CoTaskMemFree(appDataPathPointer);
@@ -34,7 +33,6 @@ std::wstring getTokenFilePath() {
     CreateDirectoryW(tokenDirectoryPath.c_str(), nullptr);
 
     return tokenFilePath;
-
 }
 
 void saveUnlocked(const std::string& refreshToken) {
@@ -74,7 +72,6 @@ std::string loadUnlocked() {
 
     if (!tokenFile)
         return {};
-
     std::vector<char> encryptedTokenBytes((std::istreambuf_iterator<char>(tokenFile)), {});
 
     DATA_BLOB encryptedTokenBlob{static_cast<DWORD>(encryptedTokenBytes.size()),
@@ -85,14 +82,12 @@ std::string loadUnlocked() {
     if (!CryptUnprotectData(&encryptedTokenBlob, nullptr, nullptr, nullptr, nullptr,
                             CRYPTPROTECT_UI_FORBIDDEN, &plaintextTokenBlob))
         return {};
-
     std::string refreshToken(reinterpret_cast<char*>(plaintextTokenBlob.pbData),
                              plaintextTokenBlob.cbData);
 
     LocalFree(plaintextTokenBlob.pbData);
 
     return refreshToken;
-
 }
 
 } // namespace
@@ -110,7 +105,6 @@ std::string load() {
     std::lock_guard tokenFileLock(tokenFileMutex);
 
     return loadUnlocked();
-
 }
 
 void remove() {

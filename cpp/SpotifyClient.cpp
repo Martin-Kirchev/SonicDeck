@@ -40,7 +40,6 @@ PlaybackCache& getSharedPlaybackCache() {
     static PlaybackCache sharedPlaybackCacheInstance;
 
     return sharedPlaybackCacheInstance;
-
 }
 
 } // namespace
@@ -62,7 +61,6 @@ void saveToken(const std::string& refreshToken) {
 std::string loadToken() {
 
     return SpotifyTokenStore::load();
-
 }
 
 void deleteToken() {
@@ -102,7 +100,6 @@ std::string exchangeAuthorizationCode(const std::string& clientId,
     const auto tokenResponseJson = nlohmann::json::parse(tokenResponse.responseBody);
 
     return tokenResponseJson.value("refresh_token", std::string{});
-
 }
 
 std::string getAccessToken(const std::string& clientId, std::uint32_t timeoutMilliseconds) {
@@ -114,7 +111,6 @@ std::string getAccessToken(const std::string& clientId, std::uint32_t timeoutMil
     if (cachedClientId == clientId && !cachedAccessToken.empty() &&
         currentTime + std::chrono::seconds(60) < cachedAccessTokenExpiry)
         return cachedAccessToken;
-
     const std::string refreshToken = loadToken();
 
     if (refreshToken.empty())
@@ -144,7 +140,6 @@ std::string getAccessToken(const std::string& clientId, std::uint32_t timeoutMil
         currentTime + std::chrono::seconds(tokenResponseJson.value("expires_in", 3600));
 
     return cachedAccessToken;
-
 }
 
 SpotifyHttp::Response getCurrentPlayback(const std::string& clientId) {
@@ -156,7 +151,6 @@ SpotifyHttp::Response getCurrentPlayback(const std::string& clientId) {
     if (playbackCache.valid && playbackCache.clientId == clientId &&
         std::chrono::steady_clock::now() - playbackCache.updated < std::chrono::milliseconds(1900))
         return playbackCache.response;
-
     const auto accessToken = getAccessToken(clientId, 3000);
 
     const auto playbackResponse = SpotifyHttp::sendRequest(
@@ -171,7 +165,6 @@ SpotifyHttp::Response getCurrentPlayback(const std::string& clientId) {
     playbackCache.valid = true;
 
     return playbackResponse;
-
 }
 
 void invalidatePlaybackCache() {

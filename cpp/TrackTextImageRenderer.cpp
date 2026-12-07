@@ -16,7 +16,6 @@ std::wstring toWideString(const std::string& utf8Text) {
 
     if (utf8Text.empty())
         return {};
-
     const int wideCharacterCount = MultiByteToWideChar(
         CP_UTF8, 0, utf8Text.data(), static_cast<int>(utf8Text.size()), nullptr, 0);
 
@@ -26,7 +25,6 @@ std::wstring toWideString(const std::string& utf8Text) {
                         wideString.data(), wideCharacterCount);
 
     return wideString;
-
 }
 
 } // namespace
@@ -72,7 +70,6 @@ std::string createTrackTextImage(const std::string& trackTitle, const std::strin
 
         if (lineText.empty())
             return;
-
         const auto wideLineText = toWideString(lineText);
 
         RectF textBounds(8.0f, static_cast<REAL>(topPixel), 128.0f,
@@ -185,7 +182,6 @@ std::string createTrackTextImage(const std::string& trackTitle, const std::strin
         encodedImage.pop_back();
 
     return "data:image/png;base64," + encodedImage;
-
 }
 
 

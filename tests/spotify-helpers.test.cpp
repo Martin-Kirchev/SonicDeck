@@ -85,5 +85,4 @@ int main() {
     std::cout << "Spotify helper behavior passed.\n";
 
     return 0;
-
 }

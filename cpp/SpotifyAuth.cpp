@@ -30,13 +30,11 @@ const std::string& clientId() {
     static const std::string spotifyClientId = SPOTIFY_CLIENT_ID;
 
     return spotifyClientId;
-
 }
 
 bool tryBeginSignIn() {
 
     return !signInInProgress.exchange(true);
-
 }
 
 void finishSignIn() {
@@ -48,13 +46,11 @@ void finishSignIn() {
 bool isSignInInProgress() {
 
     return signInInProgress.load();
-
 }
 
 std::uint64_t generation() {
 
     return authGeneration.load();
-
 }
 
 void cancelSignIn() {
@@ -76,14 +72,12 @@ std::string getStatus() {
     std::lock_guard sharedStatusLock(sharedAuthStatusMutex);
 
     return sharedAuthStatusMessage;
-
 }
 
 std::wstring toWideString(const std::string& utf8Text) {
 
     if (utf8Text.empty())
         return {};
-
     const int wideCharacterCount = MultiByteToWideChar(
         CP_UTF8, 0, utf8Text.data(), static_cast<int>(utf8Text.size()), nullptr, 0);
 
@@ -93,7 +87,6 @@ std::wstring toWideString(const std::string& utf8Text) {
                         wideString.data(), wideCharacterCount);
 
     return wideString;
-
 }
 
 std::string generateRandomString(std::size_t characterCount) {
@@ -112,7 +105,6 @@ std::string generateRandomString(std::size_t characterCount) {
                                                  (sizeof(PKCE_VERIFIER_ALPHABET) - 1)];
 
     return randomCharacters;
-
 }
 
 std::string createPkceChallenge(const std::string& pkceVerifier) {
@@ -150,7 +142,6 @@ std::string createPkceChallenge(const std::string& pkceVerifier) {
     BCryptCloseAlgorithmProvider(hashAlgorithm, 0);
 
     return SpotifyHelpers::encodeBase64Url(challengeDigest.data(), challengeDigest.size());
-
 }
 
 void replyToBrowser(SOCKET clientSocket, const std::string& browserMessage) {

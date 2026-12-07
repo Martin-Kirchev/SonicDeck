@@ -25,7 +25,6 @@ std::shared_ptr<HSDAction> SonicDeckPlugin::GetOrCreateAction(const std::string&
     if (existingAction != actionsByContext.end()) {
 
         return existingAction->second;
-
     }
 
     if (actionId != PLAY_PAUSE_ACTION_ID && actionId != NOW_PLAYING_ACTION_ID &&
@@ -35,7 +34,6 @@ std::shared_ptr<HSDAction> SonicDeckPlugin::GetOrCreateAction(const std::string&
         HSDLogger::LogMessage("Unknown action requested.");
 
         return nullptr;
-
     }
 
     auto actionInstance = std::make_shared<SonicDeckAction>(
@@ -46,7 +44,6 @@ std::shared_ptr<HSDAction> SonicDeckPlugin::GetOrCreateAction(const std::string&
     actionsByContext.emplace(actionContext, actionInstance);
 
     return actionInstance;
-
 }
 
 std::shared_ptr<HSDAction> SonicDeckPlugin::FindAction(const std::string& actionId,
@@ -58,10 +55,8 @@ std::shared_ptr<HSDAction> SonicDeckPlugin::FindAction(const std::string& action
         existingAction->second->GetAction() != actionId) {
 
         return nullptr;
-
     }
     return existingAction->second;
-
 }
 
 bool SonicDeckPlugin::RemoveAction(const std::string& actionId, const std::string& actionContext) {
@@ -69,8 +64,6 @@ bool SonicDeckPlugin::RemoveAction(const std::string& actionId, const std::strin
     if (!FindAction(actionId, actionContext)) {
 
         return false;
-
     }
     return actionsByContext.erase(actionContext) != 0;
-
 }
