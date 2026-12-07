@@ -1,4 +1,5 @@
 #include "SonicDeckAction.h"
+#include "SpotifyHelpers.h"
 
 #include "StreamDockCPPSDK/StreamDockSDK/HSDLogger.h"
 #include <winsock2.h>
@@ -15,7 +16,6 @@
 #include <algorithm>
 #include <chrono>
 #include <fstream>
-#include <iomanip>
 #include <mutex>
 #include <sstream>
 #include <stdexcept>
@@ -127,10 +127,7 @@ std::string Random(size_t size) {
     return out;
 }
 std::string Base64Url(const unsigned char* bytes, size_t length) {
-    DWORD needed=0; CryptBinaryToStringA(bytes,(DWORD)length,CRYPT_STRING_BASE64|CRYPT_STRING_NOCRLF,nullptr,&needed);
-    std::string out(needed,'\0'); CryptBinaryToStringA(bytes,(DWORD)length,CRYPT_STRING_BASE64|CRYPT_STRING_NOCRLF,out.data(),&needed); out.resize(needed);
-    while(!out.empty() && out.back()=='\0') out.pop_back();
-    out.erase(std::remove(out.begin(),out.end(),'='),out.end()); std::replace(out.begin(),out.end(),'+','-'); std::replace(out.begin(),out.end(),'/','_'); return out;
+    return SpotifyHelpers::base64Url(bytes, length);
 }
 std::string Challenge(const std::string& verifier) {
     BCRYPT_ALG_HANDLE alg=nullptr; BCRYPT_HASH_HANDLE hash=nullptr; DWORD objSize=0, cb=0; std::vector<unsigned char> obj, digest(32);
@@ -139,28 +136,8 @@ std::string Challenge(const std::string& verifier) {
     if(BCryptCreateHash(alg,&hash,obj.data(),objSize,nullptr,0,0) || BCryptHashData(hash,(PUCHAR)verifier.data(),(ULONG)verifier.size(),0) || BCryptFinishHash(hash,digest.data(),(ULONG)digest.size(),0)) throw std::runtime_error("PKCE challenge generation failed");
     BCryptDestroyHash(hash); BCryptCloseAlgorithmProvider(alg,0); return Base64Url(digest.data(),digest.size());
 }
-std::string UrlEncode(const std::string& s) { std::ostringstream o; o<<std::uppercase<<std::hex; for(unsigned char c:s){ if((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='-'||c=='_'||c=='.'||c=='~') o<<c; else o<<'%'<<std::setw(2)<<std::setfill('0')<<(int)c; } return o.str(); }
-int HexDigit(char c) {
-    if(c>='0'&&c<='9') return c-'0';
-    if(c>='a'&&c<='f') return c-'a'+10;
-    if(c>='A'&&c<='F') return c-'A'+10;
-    return -1;
-}
-std::string UrlDecode(const std::string& value) {
-    std::string decoded;
-    for(size_t i=0;i<value.size();++i) {
-        if(value[i]=='%'&&i+2<value.size()) {
-            const int hi=HexDigit(value[i+1]),lo=HexDigit(value[i+2]);
-            if(hi>=0&&lo>=0) { decoded.push_back(static_cast<char>((hi<<4)|lo)); i+=2; continue; }
-        }
-        decoded.push_back(value[i]=='+'?' ':value[i]);
-    }
-    return decoded;
-}
-std::string QueryValue(const std::string& url,const std::string& key) { auto p=url.find('?'); if(p==std::string::npos)return{}; std::istringstream ss(url.substr(p+1)); std::string pair; while(std::getline(ss,pair,'&')) { auto e=pair.find('='); if(e!=std::string::npos&&pair.substr(0,e)==key)return UrlDecode(pair.substr(e+1)); } return{}; }
-std::string HtmlEscape(const std::string& value) { std::string out; for(char c:value) { switch(c) { case '&':out+="&amp;";break;case '<':out+="&lt;";break;case '>':out+="&gt;";break;case '"':out+="&quot;";break;case '\'':out+="&#39;";break;default:out+=c; } } return out; }
 void ReplyToBrowser(SOCKET peer,const std::string& message) {
-    std::string body="<!doctype html><meta charset=\"utf-8\"><title>Sonic Deck</title><p>"+HtmlEscape(message)+"</p><p>You can close this tab and return to Stream Dock.</p>";
+    std::string body="<!doctype html><meta charset=\"utf-8\"><title>Sonic Deck</title><p>"+SpotifyHelpers::htmlEscape(message)+"</p><p>You can close this tab and return to Stream Dock.</p>";
     std::string response="HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\nContent-Length: "+std::to_string(body.size())+"\r\n\r\n"+body;
     size_t sent=0; while(sent<response.size()) { int n=send(peer,response.data()+sent,(int)(response.size()-sent),0); if(n<=0)break; sent+=(size_t)n; }
 }
@@ -209,7 +186,7 @@ HttpResponse Request(const wchar_t* host,const wchar_t* path,const wchar_t* meth
     WinHttpCloseHandle(req);WinHttpCloseHandle(connect);WinHttpCloseHandle(session); if(!ok)throw std::runtime_error("Spotify HTTPS request failed"); return result;
 }
 std::string Exchange(const std::string& client,const std::string& code,const std::string& verifier) {
-    std::string body="client_id="+UrlEncode(client)+"&grant_type=authorization_code&code="+UrlEncode(code)+"&redirect_uri="+UrlEncode(redirectUri)+"&code_verifier="+UrlEncode(verifier);
+    std::string body="client_id="+SpotifyHelpers::urlEncode(client)+"&grant_type=authorization_code&code="+SpotifyHelpers::urlEncode(code)+"&redirect_uri="+SpotifyHelpers::urlEncode(redirectUri)+"&code_verifier="+SpotifyHelpers::urlEncode(verifier);
     auto response=Request(L"accounts.spotify.com",L"/api/token",L"POST",{},body,L"Content-Type: application/x-www-form-urlencoded\r\n");
     if(response.status!=200)throw std::runtime_error("Spotify token exchange was rejected (HTTP "+std::to_string(response.status)+")");
     auto json=nlohmann::json::parse(response.body); return json.value("refresh_token",std::string{});
@@ -219,7 +196,7 @@ std::string AccessToken(const std::string& client,DWORD timeoutMs=15000) {
     const auto now=std::chrono::steady_clock::now();
     if(cachedClientId==client&&!cachedAccessToken.empty()&&now+std::chrono::seconds(60)<cachedAccessTokenExpiry)return cachedAccessToken;
     std::string refresh=LoadToken(); if(refresh.empty())throw std::runtime_error("Connect Spotify in the key inspector first");
-    std::string body="client_id="+UrlEncode(client)+"&grant_type=refresh_token&refresh_token="+UrlEncode(refresh);
+    std::string body="client_id="+SpotifyHelpers::urlEncode(client)+"&grant_type=refresh_token&refresh_token="+SpotifyHelpers::urlEncode(refresh);
     auto response=Request(L"accounts.spotify.com",L"/api/token",L"POST",{},body,L"Content-Type: application/x-www-form-urlencoded\r\n",timeoutMs);
     if(response.status!=200)throw std::runtime_error("Spotify sign-in expired. Connect again in the key inspector.");
     auto json=nlohmann::json::parse(response.body);
@@ -355,7 +332,7 @@ void SonicDeckAction::ConnectSpotify() {
             sockaddr_in addr{};addr.sin_family=AF_INET;addr.sin_port=htons(43821);inet_pton(AF_INET,"127.0.0.1",&addr.sin_addr);
             if(bind(server,(sockaddr*)&addr,sizeof(addr))==SOCKET_ERROR||listen(server,1)==SOCKET_ERROR){closesocket(server);WSACleanup();throw std::runtime_error("Port 43821 is busy; close the other app and try again.");}
             auto verifier=Random(64),state=Random(32),challenge=Challenge(verifier);
-            std::string url="https://accounts.spotify.com/authorize?client_id="+UrlEncode(client)+"&response_type=code&redirect_uri="+UrlEncode(redirectUri)+"&scope="+UrlEncode(scopes)+"&state="+state+"&code_challenge_method=S256&code_challenge="+challenge;
+            std::string url="https://accounts.spotify.com/authorize?client_id="+SpotifyHelpers::urlEncode(client)+"&response_type=code&redirect_uri="+SpotifyHelpers::urlEncode(redirectUri)+"&scope="+SpotifyHelpers::urlEncode(scopes)+"&state="+state+"&code_challenge_method=S256&code_challenge="+challenge;
             ShellExecuteW(nullptr,L"open",Wide(url).c_str(),nullptr,nullptr,SW_SHOWNORMAL);
             const auto deadline=std::chrono::steady_clock::now()+std::chrono::minutes(3);
             SOCKET peer=INVALID_SOCKET;
@@ -383,9 +360,9 @@ void SonicDeckAction::ConnectSpotify() {
                     closesocket(peer);peer=INVALID_SOCKET;continue;
                 }
                 const auto target=request.substr(firstSpace+1,secondSpace-firstSpace-1);
-                code=QueryValue(target,"code");
-                returnedState=QueryValue(target,"state");
-                error=QueryValue(target,"error");
+                code=SpotifyHelpers::queryValue(target,"code");
+                returnedState=SpotifyHelpers::queryValue(target,"state");
+                error=SpotifyHelpers::queryValue(target,"error");
                 if(returnedState!=state) {
                     ReplyToBrowser(peer,"This callback does not match the current sign-in. Please finish the newest Spotify sign-in tab.");
                     closesocket(peer);peer=INVALID_SOCKET;continue;
@@ -536,12 +513,7 @@ void SonicDeckAction::TogglePlayback() {
         }
     } catch (const std::exception& e) {
         std::string message = e.what();
-        std::string title = "Check Spotify";
-        if (message.find("HTTP 404") != std::string::npos) title = "Open Spotify";
-        else if (message.find("HTTP 401") != std::string::npos || message.find("expired") != std::string::npos) title = "Sign in again";
-        else if (message.find("HTTP 403") != std::string::npos) title = "Check account";
-        else if (message.find("HTTP 429") != std::string::npos) title = "Try again";
-        else if (message.find("Connect Spotify") != std::string::npos) title = "Connect Spotify";
+        const std::string title = SpotifyHelpers::playbackErrorLabel(message);
         SetTitle(title);
         ShowAlert();
         // Never send exception text to the host logger; keep diagnostics credential-free.

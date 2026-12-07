@@ -18,6 +18,7 @@ add_subdirectory(StreamDockCPPSDK/StreamDockSDK)
 add_executable(sonicDeckStreamDockHello
   main.cpp
   SonicDeckAction.cpp
+  SpotifyHelpers.cpp
   SonicDeckPlugin.cpp
 )
 
@@ -31,3 +32,13 @@ target_link_libraries(sonicDeckStreamDockHello PRIVATE
   winhttp
   ws2_32
 )
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(spotify_helpers_test
+    ../tests/spotify-helpers.test.cpp
+    SpotifyHelpers.cpp
+  )
+  target_include_directories(spotify_helpers_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME spotify_helpers COMMAND spotify_helpers_test)
+endif()
