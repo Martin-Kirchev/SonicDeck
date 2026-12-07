@@ -3,6 +3,7 @@
 #include "StreamDockCPPSDK/StreamDockSDK/HSDAction.h"
 
 #include <atomic>
+#include <chrono>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -68,6 +69,8 @@ class SonicDeckAction : public HSDAction {
     std::atomic<int> lastDisplayedPlaybackState{-1};
 
     std::mutex playbackRequestMutex;
+
+    std::chrono::steady_clock::time_point lastTrackSkipAt{};
 
     std::thread playbackPollingThread;
 

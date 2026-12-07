@@ -13,6 +13,130 @@
 #include <shellapi.h>
 #include <stdexcept>
 #include <thread>
+#include <tlhelp32.h>
+
+namespace {
+
+bool isSpotifyProcessRunning() {
+
+    HANDLE processSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+
+    if (processSnapshot == INVALID_HANDLE_VALUE)
+        return false;
+    PROCESSENTRY32W processEntry{};
+
+    processEntry.dwSize = sizeof(processEntry);
+
+    bool spotifyProcessFound = false;
+
+    if (Process32FirstW(processSnapshot, &processEntry)) {
+
+        do {
+
+            if (_wcsicmp(processEntry.szExeFile, L"Spotify.exe") == 0) {
+
+                spotifyProcessFound = true;
+
+                break;
+            }
+
+        } while (Process32NextW(processSnapshot, &processEntry));
+
+    }
+    CloseHandle(processSnapshot);
+
+    return spotifyProcessFound;
+}
+
+HWND findSpotifyWindow() {
+
+    struct WindowSearch {
+
+        HWND spotifyWindowHandle = nullptr;
+
+    } spotifyWindowSearch;
+
+    EnumWindows(
+        [](HWND enumeratedWindow, LPARAM windowSearchContext) -> BOOL {
+
+            DWORD spotifyProcessId = 0;
+
+            GetWindowThreadProcessId(enumeratedWindow, &spotifyProcessId);
+
+            HANDLE spotifyProcess =
+                OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, spotifyProcessId);
+
+            if (!spotifyProcess)
+                return TRUE;
+            wchar_t spotifyExecutablePath[MAX_PATH]{};
+
+            DWORD executablePathLength = MAX_PATH;
+
+            const bool spotifyExecutableFound =
+                QueryFullProcessImageNameW(spotifyProcess, 0, spotifyExecutablePath,
+                                           &executablePathLength) != FALSE;
+
+            CloseHandle(spotifyProcess);
+
+            if (!spotifyExecutableFound || _wcsicmp(wcsrchr(spotifyExecutablePath, L'\\')
+                                                        ? wcsrchr(spotifyExecutablePath, L'\\') + 1
+                                                        : spotifyExecutablePath,
+                                                    L"Spotify.exe") != 0 ||
+                GetWindow(enumeratedWindow, GW_OWNER))
+                return TRUE;
+            auto* windowSearchResult = reinterpret_cast<WindowSearch*>(windowSearchContext);
+
+            windowSearchResult->spotifyWindowHandle = enumeratedWindow;
+
+            return FALSE;
+        },
+        reinterpret_cast<LPARAM>(&spotifyWindowSearch));
+
+    return spotifyWindowSearch.spotifyWindowHandle;
+}
+
+void bringSpotifyWindowToFront(HWND spotifyWindowHandle) {
+
+    if (!spotifyWindowHandle)
+        return;
+    DWORD spotifyProcessId = 0;
+
+    const DWORD spotifyThreadId = GetWindowThreadProcessId(spotifyWindowHandle, &spotifyProcessId);
+
+    const DWORD currentThreadId = GetCurrentThreadId();
+
+    MSG threadMessage{};
+
+    PeekMessageW(&threadMessage, nullptr, WM_USER, WM_USER, PM_NOREMOVE);
+
+    const bool inputThreadsAttached =
+        spotifyThreadId != currentThreadId &&
+        AttachThreadInput(currentThreadId, spotifyThreadId, TRUE) != FALSE;
+
+    if (spotifyProcessId != 0)
+        AllowSetForegroundWindow(spotifyProcessId);
+
+    ShowWindowAsync(spotifyWindowHandle, SW_RESTORE);
+
+    SetWindowPos(spotifyWindowHandle, HWND_TOPMOST, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+
+    BringWindowToTop(spotifyWindowHandle);
+
+    SetForegroundWindow(spotifyWindowHandle);
+
+    SetActiveWindow(spotifyWindowHandle);
+
+    SetFocus(spotifyWindowHandle);
+
+    SetWindowPos(spotifyWindowHandle, HWND_NOTOPMOST, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+
+    if (inputThreadsAttached)
+        AttachThreadInput(currentThreadId, spotifyThreadId, FALSE);
+}
+
+} // namespace
 
 SonicDeckAction::SonicDeckAction(HSDConnectionManager* connectionManager,
                                  const std::string& actionId, const std::string& actionContext,
@@ -260,8 +384,6 @@ void SonicDeckAction::KeyUp(const nlohmann::json&) {
 
         SetTitle("Connect Spotify");
 
-        ShowAlert();
-
         return;
     }
     if (trackDisplayEnabled)
@@ -276,58 +398,30 @@ void SonicDeckAction::KeyUp(const nlohmann::json&) {
 
 void SonicDeckAction::launchSpotify() {
 
-    struct WindowSearch {
+    const HWND spotifyWindowHandle = findSpotifyWindow();
 
-        HWND spotifyWindowHandle = nullptr;
+    if (spotifyWindowHandle) {
 
-    } spotifyWindowSearch;
-
-    EnumWindows(
-        [](HWND enumeratedWindow, LPARAM windowSearchContext) -> BOOL {
-
-            if (!IsWindowVisible(enumeratedWindow))
-                return TRUE;
-            DWORD spotifyProcessId = 0;
-
-            GetWindowThreadProcessId(enumeratedWindow, &spotifyProcessId);
-
-            HANDLE spotifyProcess =
-                OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, spotifyProcessId);
-
-            if (!spotifyProcess)
-                return TRUE;
-            wchar_t spotifyExecutablePath[MAX_PATH]{};
-
-            DWORD executablePathLength = MAX_PATH;
-
-            const bool spotifyExecutableFound =
-                QueryFullProcessImageNameW(spotifyProcess, 0, spotifyExecutablePath,
-                                           &executablePathLength) != FALSE;
-
-            CloseHandle(spotifyProcess);
-
-            if (!spotifyExecutableFound || _wcsicmp(wcsrchr(spotifyExecutablePath, L'\\')
-                                                        ? wcsrchr(spotifyExecutablePath, L'\\') + 1
-                                                        : spotifyExecutablePath,
-                                                    L"Spotify.exe") != 0)
-                return TRUE;
-            auto* windowSearchResult = reinterpret_cast<WindowSearch*>(windowSearchContext);
-
-            windowSearchResult->spotifyWindowHandle = enumeratedWindow;
-
-            return FALSE;
-        },
-        reinterpret_cast<LPARAM>(&spotifyWindowSearch));
-
-    if (spotifyWindowSearch.spotifyWindowHandle) {
-
-        ShowWindow(spotifyWindowSearch.spotifyWindowHandle, SW_RESTORE);
-
-        SetForegroundWindow(spotifyWindowSearch.spotifyWindowHandle);
+        bringSpotifyWindowToFront(spotifyWindowHandle);
 
         return;
     }
     ShellExecuteW(nullptr, L"open", L"spotify:", nullptr, nullptr, SW_SHOWNORMAL);
+
+    for (int windowSearchAttempt = 0; windowSearchAttempt < 10; ++windowSearchAttempt) {
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+        const HWND launchedSpotifyWindowHandle = findSpotifyWindow();
+
+        if (launchedSpotifyWindowHandle) {
+
+            bringSpotifyWindowToFront(launchedSpotifyWindowHandle);
+
+            return;
+        }
+
+    }
 
 }
 
@@ -336,6 +430,26 @@ void SonicDeckAction::skipToAdjacentTrack() {
     if (isActionBusy.exchange(true))
         return;
     std::lock_guard playbackRequestLock(playbackRequestMutex);
+
+    const auto currentTime = std::chrono::steady_clock::now();
+
+    if (lastTrackSkipAt.time_since_epoch().count() > 0 &&
+        currentTime - lastTrackSkipAt < std::chrono::milliseconds(750)) {
+
+        isActionBusy = false;
+
+        return;
+    }
+    lastTrackSkipAt = currentTime;
+
+    if (!isSpotifyProcessRunning()) {
+
+        SetTitle("Open Spotify");
+
+        isActionBusy = false;
+
+        return;
+    }
 
     SetTitle(isPreviousTrackAction ? "Going back…" : "Skipping…");
 
@@ -350,14 +464,9 @@ void SonicDeckAction::skipToAdjacentTrack() {
 
         SpotifyClient::invalidatePlaybackCache();
 
-        if (trackChangeResponse.statusCode != 204) {
+        if (trackChangeResponse.statusCode < 200 || trackChangeResponse.statusCode >= 300) {
 
-            const std::string trackChangeErrorTitle =
-                SpotifyHelpers::createTrackChangeErrorLabel(trackChangeResponse.statusCode);
-
-            SetTitle(trackChangeErrorTitle);
-
-            ShowAlert();
+            SetTitle(isPreviousTrackAction ? "Previous Track" : "Next Track");
 
             HSDLogger::LogMessage("Spotify track change request failed.");
 
@@ -366,16 +475,9 @@ void SonicDeckAction::skipToAdjacentTrack() {
             SetTitle(isPreviousTrackAction ? "Previous track" : "Next track");
 
         }
-    } catch (const std::exception& trackChangeException) {
+    } catch (const std::exception&) {
 
-        const std::string exceptionMessage = trackChangeException.what();
-
-        const std::string trackChangeErrorTitle =
-            SpotifyHelpers::createTrackChangeExceptionLabel(exceptionMessage);
-
-        SetTitle(trackChangeErrorTitle);
-
-        ShowAlert();
+        SetTitle(isPreviousTrackAction ? "Previous Track" : "Next Track");
 
         HSDLogger::LogMessage("Spotify track change request failed.");
 
@@ -487,8 +589,6 @@ void SonicDeckAction::togglePlayback() {
     if (spotifyClientId.empty()) {
 
         SetTitle("Set Client ID");
-
-        ShowAlert();
 
         return;
     }
@@ -631,8 +731,6 @@ void SonicDeckAction::togglePlayback() {
             SpotifyHelpers::createPlaybackErrorLabel(errorMessage);
 
         SetTitle(playbackErrorTitle);
-
-        ShowAlert();
 
         // Never send exception text to the host logger; keep diagnostics
         // credential-free.
