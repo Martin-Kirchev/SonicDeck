@@ -5,12 +5,39 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sonic Deck Spotify</title>
   <style>
-    body { font: 13px Segoe UI, sans-serif; color: #eee; background: #2d2d2d; margin: 16px; }
-    button { padding: 8px 14px; color: #fff; background: #1db954; border: 0; border-radius: 3px; cursor: pointer; }
-    button.disconnect { background: #555; }
-    button:disabled { opacity: .6; cursor: default; }
-    p { line-height: 1.4; color: #bbb; }
-    #status { color: #8de19b; }
+    body {
+      margin: 16px;
+      color: #eee;
+      background: #2d2d2d;
+      font: 13px Segoe UI, sans-serif;
+    }
+
+    button {
+      padding: 8px 14px;
+      color: #fff;
+      background: #1db954;
+      border: 0;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    button.disconnect {
+      background: #555;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: default;
+    }
+
+    p {
+      line-height: 1.4;
+      color: #bbb;
+    }
+
+    #status {
+      color: #8de19b;
+    }
   </style>
 </head>
 <body>
@@ -18,52 +45,122 @@
   <p id="status">Checking Spotify connection…</p>
   <script>
     (() => {
-      let ws, context, action, authPoll = null, connected = false, connecting = false;
+      let webSocketConnection;
+      let actionContext;
+      let actionId;
+      let authStatusPollIntervalId = null;
+      let isSpotifyConnected = false;
+      let isSpotifyConnecting = false;
+
       const button = document.getElementById('auth');
-      const status = document.getElementById('status');
-      const send = (event, payload = {}) => ws && ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ event, context, action, payload }));
-      const render = message => {
-        button.textContent = connecting ? 'Cancel sign-in' : connected ? 'Disconnect Spotify' : 'Connect Spotify';
-        button.classList.toggle('disconnect', connected || connecting);
-        status.textContent = message || (connected ? 'Spotify is connected.' : 'Spotify is disconnected.');
+      const statusText = document.getElementById('status');
+
+      const send = (eventName, messagePayload = {}) => {
+        if (webSocketConnection && webSocketConnection.readyState === WebSocket.OPEN) {
+          webSocketConnection.send(
+            JSON.stringify({
+              event: eventName,
+              context: actionContext,
+              action: actionId,
+              payload: messagePayload,
+            }),
+          );
+        }
       };
-      window.connectElgatoStreamDeckSocket = (port, uuid, registerEvent, info, inActionInfo) => {
-        context = uuid;
-        const infoObj = JSON.parse(inActionInfo || '{}');
-        action = infoObj.action || 'com.sonicdeck.streamdock.hello.hello';
-        ws = new WebSocket(`ws://127.0.0.1:${port}`);
-        ws.onopen = () => {
-          ws.send(JSON.stringify({ event: registerEvent, uuid }));
+
+      const render = statusMessage => {
+        if (isSpotifyConnecting) {
+          button.textContent = 'Cancel sign-in';
+        } else if (isSpotifyConnected) {
+          button.textContent = 'Disconnect Spotify';
+        } else {
+          button.textContent = 'Connect Spotify';
+        }
+
+        button.classList.toggle('disconnect', isSpotifyConnected || isSpotifyConnecting);
+        const defaultStatus = isSpotifyConnected
+          ? 'Spotify is connected.'
+          : 'Spotify is disconnected.';
+        statusText.textContent = statusMessage || defaultStatus;
+      };
+
+      window.connectElgatoStreamDeckSocket = (
+        webSocketPort,
+        actionContextId,
+        registrationEventName,
+        connectionInfo,
+        actionInfoJson,
+      ) => {
+        actionContext = actionContextId;
+        const actionInfo = JSON.parse(actionInfoJson || '{}');
+        actionId = actionInfo.action || 'com.sonicdeck.streamdock.hello.hello';
+        webSocketConnection = new WebSocket(`ws://127.0.0.1:${webSocketPort}`);
+
+        webSocketConnection.onopen = () => {
+          webSocketConnection.send(
+            JSON.stringify({ event: registrationEventName, uuid: actionContextId }),
+          );
           send('sendToPlugin', { event: 'status' });
-          if (authPoll === null) authPoll = window.setInterval(() => send('sendToPlugin', { event: 'status' }), 750);
+
+          if (authStatusPollIntervalId === null) {
+            authStatusPollIntervalId = window.setInterval(
+              () => send('sendToPlugin', { event: 'status' }),
+              750,
+            );
+          }
         };
-        ws.onclose = () => { if (authPoll !== null) window.clearInterval(authPoll); authPoll = null; };
-        ws.onmessage = message => {
-          const data = JSON.parse(message.data);
-          if (data.event === 'sendToPropertyInspector' && data.payload) {
-            connected = Boolean(data.payload.connected);
-            connecting = Boolean(data.payload.connecting);
-            render(data.payload.status);
+
+        webSocketConnection.onclose = () => {
+          if (authStatusPollIntervalId !== null) {
+            window.clearInterval(authStatusPollIntervalId);
+          }
+
+          authStatusPollIntervalId = null;
+        };
+
+        webSocketConnection.onmessage = socketMessage => {
+          const eventMessage = JSON.parse(socketMessage.data);
+
+          if (eventMessage.event === 'sendToPropertyInspector' && eventMessage.payload) {
+            isSpotifyConnected = Boolean(eventMessage.payload.connected);
+            isSpotifyConnecting = Boolean(eventMessage.payload.connecting);
+            render(eventMessage.payload.status);
           }
         };
       };
+
       button.addEventListener('click', () => {
-        if (connected || connecting) {
+        if (isSpotifyConnected || isSpotifyConnecting) {
           send('sendToPlugin', { event: 'disconnect' });
-          connected = false;
-          if (connecting) {
+          isSpotifyConnected = false;
+
+          if (isSpotifyConnecting) {
             render('Canceling Spotify sign-in…');
-            if (authPoll === null) authPoll = window.setInterval(() => send('sendToPlugin', { event: 'status' }), 250);
+
+            if (authStatusPollIntervalId === null) {
+              authStatusPollIntervalId = window.setInterval(
+                () => send('sendToPlugin', { event: 'status' }),
+                250,
+              );
+            }
           } else {
-            connecting = false;
+            isSpotifyConnecting = false;
             render('Spotify disconnected.');
           }
+
           return;
         }
+
         send('sendToPlugin', { event: 'connect' });
-        connecting = true;
+        isSpotifyConnecting = true;
         render('Opening Spotify sign-in in your browser…');
-        if (authPoll === null) authPoll = window.setInterval(() => send('sendToPlugin', { event: 'status' }), 750);
+
+        if (authStatusPollIntervalId === null) {
+          authStatusPollIntervalId = window.setInterval(
+            () => send('sendToPlugin', { event: 'status' }),
+            750,
+          );
+        }
       });
     })();
   </script>

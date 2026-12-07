@@ -4,47 +4,48 @@
 #include "StreamDockCPPSDK/StreamDockSDK/HSDLogger.h"
 
 namespace {
-const std::string helloActionId = "com.sonicdeck.streamdock.hello.hello";
-const std::string nowPlayingActionId = "com.sonicdeck.streamdock.hello.nowplaying";
-}
+constexpr char HELLO_ACTION_ID[] = "com.sonicdeck.streamdock.hello.hello";
+constexpr char NOW_PLAYING_ACTION_ID[] = "com.sonicdeck.streamdock.hello.nowplaying";
+constexpr char PREVIOUS_TRACK_ACTION_ID[] = "com.sonicdeck.streamdock.hello.previous";
+constexpr char NEXT_TRACK_ACTION_ID[] = "com.sonicdeck.streamdock.hello.next";
+constexpr char OPEN_SPOTIFY_ACTION_ID[] = "com.sonicdeck.streamdock.hello.openspotify";
+} // namespace
 
-std::shared_ptr<HSDAction> SonicDeckPlugin::GetOrCreateAction(
-    const std::string& action,
-    const std::string& context) {
-    const auto existing = actionsByContext.find(context);
-    if (existing != actionsByContext.end()) {
-        return existing->second;
+std::shared_ptr<HSDAction> SonicDeckPlugin::GetOrCreateAction(const std::string& actionId,
+                                                              const std::string& actionContext) {
+    const auto existingAction = actionsByContext.find(actionContext);
+    if (existingAction != actionsByContext.end()) {
+        return existingAction->second;
     }
 
-    if (action != helloActionId && action != nowPlayingActionId) {
+    if (actionId != HELLO_ACTION_ID && actionId != NOW_PLAYING_ACTION_ID &&
+        actionId != PREVIOUS_TRACK_ACTION_ID && actionId != NEXT_TRACK_ACTION_ID &&
+        actionId != OPEN_SPOTIFY_ACTION_ID) {
         HSDLogger::LogMessage("Unknown action requested.");
         return nullptr;
     }
 
-    auto instance = std::make_shared<SonicDeckAction>(
-        mConnectionManager,
-        action,
-        context,
-        action == nowPlayingActionId);
-    actionsByContext.emplace(context, instance);
-    return instance;
+    auto actionInstance = std::make_shared<SonicDeckAction>(
+        mConnectionManager, actionId, actionContext, actionId == NOW_PLAYING_ACTION_ID,
+        actionId == PREVIOUS_TRACK_ACTION_ID || actionId == NEXT_TRACK_ACTION_ID,
+        actionId == PREVIOUS_TRACK_ACTION_ID, actionId == OPEN_SPOTIFY_ACTION_ID);
+    actionsByContext.emplace(actionContext, actionInstance);
+    return actionInstance;
 }
 
-std::shared_ptr<HSDAction> SonicDeckPlugin::FindAction(
-    const std::string& action,
-    const std::string& context) {
-    const auto existing = actionsByContext.find(context);
-    if (existing == actionsByContext.end() || existing->second->GetAction() != action) {
+std::shared_ptr<HSDAction> SonicDeckPlugin::FindAction(const std::string& actionId,
+                                                       const std::string& actionContext) {
+    const auto existingAction = actionsByContext.find(actionContext);
+    if (existingAction == actionsByContext.end() ||
+        existingAction->second->GetAction() != actionId) {
         return nullptr;
     }
-    return existing->second;
+    return existingAction->second;
 }
 
-bool SonicDeckPlugin::RemoveAction(
-    const std::string& action,
-    const std::string& context) {
-    if (!FindAction(action, context)) {
+bool SonicDeckPlugin::RemoveAction(const std::string& actionId, const std::string& actionContext) {
+    if (!FindAction(actionId, actionContext)) {
         return false;
     }
-    return actionsByContext.erase(context) != 0;
+    return actionsByContext.erase(actionContext) != 0;
 }

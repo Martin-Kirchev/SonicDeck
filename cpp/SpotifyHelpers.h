@@ -5,13 +5,13 @@
 
 namespace SpotifyHelpers {
 
-std::string urlEncode(const std::string& value);
-std::string urlDecode(const std::string& value);
-std::string queryValue(const std::string& url, const std::string& key);
-std::string htmlEscape(const std::string& value);
-std::string base64Url(const unsigned char* bytes, std::size_t length);
-std::string trackChangeErrorLabel(unsigned int status);
-std::string trackChangeExceptionLabel(const std::string& message);
-std::string playbackErrorLabel(const std::string& message);
+std::string urlEncode(const std::string& textToEncode);
+std::string urlDecode(const std::string& textToDecode);
+std::string extractQueryParameter(const std::string& requestUrl, const std::string& parameterName);
+std::string htmlEscape(const std::string& textToEscape);
+std::string encodeBase64Url(const unsigned char* inputBytes, std::size_t inputByteCount);
+std::string createTrackChangeErrorLabel(unsigned int httpStatusCode);
+std::string createTrackChangeExceptionLabel(const std::string& errorMessage);
+std::string createPlaybackErrorLabel(const std::string& errorMessage);
 
-}
+} // namespace SpotifyHelpers

@@ -1,74 +1,163 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
+const filesystem = require('node:fs');
+const virtualMachine = require('node:vm');
 
-const manifest = JSON.parse(fs.readFileSync('com.sonicdeck.streamdock.hello.sdPlugin/manifest.json', 'utf8'));
-const strings = JSON.parse(fs.readFileSync('com.sonicdeck.streamdock.hello.sdPlugin/en.json', 'utf8'));
-const inspectorPath = 'com.sonicdeck.streamdock.hello.sdPlugin/spotify-inspector-v2.html';
-const inspector = fs.readFileSync(inspectorPath, 'utf8');
+const pluginPackagePath = 'com.sonicdeck.streamdock.hello.sdPlugin';
+const pluginManifest = JSON.parse(
+    filesystem.readFileSync(`${pluginPackagePath}/manifest.json`, 'utf8'),
+);
+const localizationStrings = JSON.parse(
+    filesystem.readFileSync(`${pluginPackagePath}/en.json`, 'utf8'),
+);
+const propertyInspectorPath = `${pluginPackagePath}/spotify-inspector-v2.html`;
+const propertyInspectorHtml = filesystem.readFileSync(propertyInspectorPath, 'utf8');
 
-assert.equal(manifest.Actions.length, 5, 'all Spotify actions remain available');
-for (const action of manifest.Actions) {
-  assert.equal(action.PropertyInspectorPath, 'spotify-inspector-v2.html', `${action.Name} has a Spotify connection inspector`);
-  assert.ok(strings[action.UUID], `${action.Name} has localized metadata`);
-  for (const state of action.States) {
-    const iconPath = `com.sonicdeck.streamdock.hello.sdPlugin/${state.Image}.png`;
-    assert.ok(fs.existsSync(iconPath), `${iconPath} exists`);
-  }
+assert.equal(pluginManifest.Actions.length, 5, 'all Spotify actions remain available');
+
+for (const pluginAction of pluginManifest.Actions) {
+    assert.equal(
+        pluginAction.PropertyInspectorPath,
+        'spotify-inspector-v2.html',
+        `${pluginAction.Name} has a Spotify connection inspector`,
+    );
+
+    assert.ok(
+        localizationStrings[pluginAction.UUID],
+        `${pluginAction.Name} has localized metadata`,
+    );
+
+    for (const actionState of pluginAction.States) {
+        const iconPath = `${pluginPackagePath}/${actionState.Image}.png`;
+        assert.ok(filesystem.existsSync(iconPath), `${iconPath} exists`);
+    }
 }
-assert.equal(manifest.Actions.find(action => action.UUID.endsWith('.hello')).States.length, 2);
+
+assert.equal(
+    pluginManifest.Actions.find((pluginAction) => pluginAction.UUID.endsWith('.hello')).States
+        .length,
+    2,
+);
+
 for (const suffix of ['.previous', '.next', '.openspotify']) {
-  assert.ok(manifest.Actions.some(action => action.UUID.endsWith(suffix)), `${suffix} action is present`);
+    assert.ok(
+        pluginManifest.Actions.some((pluginAction) => pluginAction.UUID.endsWith(suffix)),
+        `${suffix} action is present`,
+    );
 }
 
-// Run the actual inspector script against small browser/WebSocket fakes and assert its messages and UI state.
-const scriptMatch = inspector.match(/<script>([\s\S]*?)<\/script>/i);
-assert.ok(scriptMatch, 'inspector has an executable script');
-const button = {
-  textContent: '',
-  classes: new Set(),
-  listeners: {},
-  classList: {
-    toggle(name, enabled) { enabled ? button.classes.add(name) : button.classes.delete(name); },
-  },
-  addEventListener(name, callback) { button.listeners[name] = callback; },
+// Run the inspector script against browser and WebSocket fakes.
+const inspectorScriptMatch = propertyInspectorHtml.match(/<script>([\s\S]*?)<\/script>/i);
+assert.ok(inspectorScriptMatch, 'inspector has an executable script');
+
+const authButton = {
+    textContent: '',
+    appliedClassNames: new Set(),
+    registeredEventHandlers: {},
+    classList: {
+        toggle(className, shouldApplyClass) {
+            if (shouldApplyClass) {
+                authButton.appliedClassNames.add(className);
+            } else {
+                authButton.appliedClassNames.delete(className);
+            }
+        },
+    },
+    addEventListener(eventName, eventHandler) {
+        authButton.registeredEventHandlers[eventName] = eventHandler;
+    },
 };
-const status = { textContent: '' };
-const sent = [];
-const intervals = [];
+
+const statusTextNode = { textContent: '' };
+const sentMessages = [];
+const registeredIntervals = [];
+
 class FakeWebSocket {
-  static OPEN = 1;
-  constructor(url) { this.url = url; this.readyState = FakeWebSocket.OPEN; FakeWebSocket.last = this; }
-  send(message) { sent.push(JSON.parse(message)); }
-}
-const sandbox = {
-  WebSocket: FakeWebSocket,
-  document: { getElementById(id) { return id === 'auth' ? button : status; } },
-  window: {
-    setInterval(callback, delay) { intervals.push({ callback, delay }); return intervals.length; },
-    clearInterval() {},
-  },
-  JSON,
-};
-vm.runInNewContext(scriptMatch[1], sandbox);
-sandbox.window.connectElgatoStreamDeckSocket(1234, 'context-1', 'register', '{}', JSON.stringify({ action: 'com.sonicdeck.streamdock.hello.hello' }));
-const socket = FakeWebSocket.last;
-assert.equal(socket.url, 'ws://127.0.0.1:1234');
-socket.onopen();
-assert.equal(sent[0].event, 'register');
-assert.equal(sent[1].event, 'sendToPlugin');
-assert.deepEqual(sent[1].payload, { event: 'status' });
-assert.ok(intervals.some(interval => interval.delay === 750), 'inspector periodically refreshes connection status');
+    static OPEN = 1;
 
-button.listeners.click();
-assert.equal(sent.at(-1).payload.event, 'connect', 'clicking connect requests sign-in');
-assert.match(button.textContent, /Cancel sign-in/);
-socket.onmessage({ data: JSON.stringify({ event: 'sendToPropertyInspector', payload: { connected: true, connecting: false, status: 'Spotify is connected.' } }) });
-assert.equal(button.textContent, 'Disconnect Spotify');
-assert.equal(status.textContent, 'Spotify is connected.');
-button.listeners.click();
-assert.equal(sent.at(-1).payload.event, 'disconnect', 'clicking disconnect clears the shared connection');
-assert.equal(button.textContent, 'Connect Spotify');
-assert.equal(status.textContent, 'Spotify disconnected.');
+    constructor(webSocketUrl) {
+        this.url = webSocketUrl;
+        this.readyState = FakeWebSocket.OPEN;
+        FakeWebSocket.lastCreatedSocket = this;
+    }
+
+    send(serializedMessage) {
+        sentMessages.push(JSON.parse(serializedMessage));
+    }
+}
+
+const sandbox = {
+    WebSocket: FakeWebSocket,
+    document: {
+        getElementById(elementId) {
+            return elementId === 'auth' ? authButton : statusTextNode;
+        },
+    },
+    window: {
+        setInterval(intervalCallback, intervalDelayMilliseconds) {
+            registeredIntervals.push({ intervalCallback, intervalDelayMilliseconds });
+            return registeredIntervals.length;
+        },
+        clearInterval() {},
+    },
+    JSON,
+};
+
+virtualMachine.runInNewContext(inspectorScriptMatch[1], sandbox);
+
+sandbox.window.connectElgatoStreamDeckSocket(
+    1234,
+    'context-1',
+    'register',
+    '{}',
+    JSON.stringify({ action: 'com.sonicdeck.streamdock.hello.hello' }),
+);
+
+const fakeWebSocket = FakeWebSocket.lastCreatedSocket;
+assert.equal(fakeWebSocket.url, 'ws://127.0.0.1:1234');
+
+fakeWebSocket.onopen();
+
+assert.equal(sentMessages[0].event, 'register');
+assert.equal(sentMessages[1].event, 'sendToPlugin');
+assert.deepEqual(sentMessages[1].payload, { event: 'status' });
+assert.ok(
+    registeredIntervals.some(
+        (interval) => interval.intervalDelayMilliseconds === 750,
+    ),
+    'inspector periodically refreshes connection status',
+);
+
+authButton.registeredEventHandlers.click();
+
+assert.equal(
+    sentMessages.at(-1).payload.event,
+    'connect',
+    'clicking connect requests sign-in',
+);
+assert.match(authButton.textContent, /Cancel sign-in/);
+
+fakeWebSocket.onmessage({
+    data: JSON.stringify({
+        event: 'sendToPropertyInspector',
+        payload: {
+            connected: true,
+            connecting: false,
+            status: 'Spotify is connected.',
+        },
+    }),
+});
+
+assert.equal(authButton.textContent, 'Disconnect Spotify');
+assert.equal(statusTextNode.textContent, 'Spotify is connected.');
+
+authButton.registeredEventHandlers.click();
+
+assert.equal(
+    sentMessages.at(-1).payload.event,
+    'disconnect',
+    'clicking disconnect clears the shared connection',
+);
+assert.equal(authButton.textContent, 'Connect Spotify');
+assert.equal(statusTextNode.textContent, 'Spotify disconnected.');
 
 console.log('Spotify onboarding behavior and shipped data passed.');

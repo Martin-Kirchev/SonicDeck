@@ -8,34 +8,43 @@
 #include <thread>
 
 class SonicDeckAction : public HSDAction {
-public:
-    SonicDeckAction(HSDConnectionManager* connection, const std::string& action, const std::string& context, bool trackDisplay = false);
+  public:
+    SonicDeckAction(HSDConnectionManager* connectionManager, const std::string& actionId,
+                    const std::string& actionContext, bool shouldShowTrack = false,
+                    bool isTrackSkipAction = false, bool isPreviousTrackAction = false,
+                    bool shouldLaunchSpotify = false);
     ~SonicDeckAction() override;
 
-    void KeyUp(const nlohmann::json& payload) override;
-    void WillAppear(const nlohmann::json& payload) override;
-    void WillDisAppear(const nlohmann::json& payload) override;
-    void DidReceiveSettings(const nlohmann::json& payload) override;
-    void SendToPlugin(const nlohmann::json& payload) override;
+    // These callbacks retain the exact names required by the MiraBox SDK.
+    void KeyUp(const nlohmann::json& actionPayload) override;
+    void WillAppear(const nlohmann::json& actionPayload) override;
+    void WillDisAppear(const nlohmann::json& actionPayload) override;
+    void DidReceiveSettings(const nlohmann::json& actionPayload) override;
+    void SendToPlugin(const nlohmann::json& actionPayload) override;
 
-private:
-    void TogglePlayback();
-    void ConnectSpotify();
-    void SetAuthStatus(const std::string& message);
-    std::string GetAuthStatus();
-    void SetPlaybackDisplay(bool playing, bool updateTitle = true);
-    void SetNoPlaybackDisplay();
-    void SetTrackDisplay(const nlohmann::json& playback);
-    void SetTrackTextDisplay(const std::string& title, const std::string& artist);
+  private:
+    void togglePlayback();
+    void skipToAdjacentTrack();
+    void launchSpotify();
+    void connectSpotify();
+    void setSpotifyAuthStatus(const std::string& statusMessage);
+    std::string getSpotifyAuthStatus();
+    void setPlaybackDisplay(bool isPlaying, bool shouldUpdateTitle = true);
+    void setNoPlaybackDisplay();
+    void setTrackDisplay(const nlohmann::json& playback);
+    void setTrackTextDisplay(const std::string& trackTitle, const std::string& artistNames);
     std::string displayedTrackTitle;
-    std::string displayedTrackArtist;
-    bool trackDisplay;
-    std::atomic<bool> busy{false};
-    std::atomic<bool> stopPolling{false};
-    std::atomic<int> displayedState{-1};
-    std::mutex playbackMutex;
-    std::thread pollThread;
-    std::string GetClientId();
-    void StartPolling();
-    void StopPolling();
+    std::string displayedArtistNames;
+    bool trackDisplayEnabled;
+    bool isTrackSkipAction;
+    bool isPreviousTrackAction;
+    bool isOpenSpotifyAction;
+    std::atomic<bool> isActionBusy{false};
+    std::atomic<bool> shouldStopPolling{false};
+    std::atomic<int> lastDisplayedPlaybackState{-1};
+    std::mutex playbackRequestMutex;
+    std::thread playbackPollingThread;
+    std::string getSpotifyClientId();
+    void startPlaybackPolling();
+    void stopPollingThread();
 };
