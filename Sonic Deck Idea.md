@@ -29,3 +29,7 @@ The end product should:
 * be downloadable for anyone from the MiraBox plugin store (if access policies and store requirements permit)
 
 The January 2027 beta scope is narrower than this vision; see [Sonic Deck Product Specification](Sonic%20Deck%20Product%20Specification.md) for its committed actions, deferred features, and validated prototype SDK/package details.
+
+## Current implementation note
+
+The current C++ implementation keeps Stream Dock actions, shared Spotify helpers, and Now Playing image rendering in separate project modules. The code follows the project spacing conventions; live Spotify account and playback validation remains outstanding as described in the product specification.

@@ -18,6 +18,10 @@ The first beta is targeted for January 2027, is intended for Windows, and is for
 
 Buttons show playback state and provide feedback for unavailable, disconnected, or failed requests. Playback status is polled every two seconds while actions are visible. Now Playing clears stale track details when playback is unavailable or nothing is playing.
 
+## Code organization
+
+The C++ action handles Stream Dock events, playback polling, and key feedback. Shared URL, OAuth callback parsing, and error-label utilities are in `cpp/SpotifyHelpers.cpp`; Now Playing card rendering and PNG encoding are isolated in `cpp/TrackTextImageRenderer.cpp`. Project-owned C++ source, headers, and helper tests follow the blank-line spacing shown in `AGENTS.md`. The MiraBox SDK under `cpp/StreamDockCPPSDK` remains vendored and unchanged.
+
 ## Spotify connection and requirements
 
 Users connect their Spotify account through Authorization Code with PKCE in any action's inspector. The app Client ID is built into the plugin; a refresh token is stored for the current Windows user and protected with DPAPI, and disconnecting removes the saved token and cached access token. Access tokens, refresh tokens, authorization codes, and message payloads are not written to plugin logs. Playback control depends on Spotify account eligibility and an available active playback device. Spotify's developer access limits mean the beta is intended for the project owner and up to four testers, not public distribution.

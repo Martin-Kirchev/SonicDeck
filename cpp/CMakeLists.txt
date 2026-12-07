@@ -19,6 +19,7 @@ add_executable(sonicDeckStreamDockHello
   main.cpp
   SonicDeckAction.cpp
   SpotifyHelpers.cpp
+  TrackTextImageRenderer.cpp
   SonicDeckPlugin.cpp
 )
 

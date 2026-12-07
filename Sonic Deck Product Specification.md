@@ -94,6 +94,10 @@ These can be considered for a later release after the core plugin has been teste
 
 These constraints must be checked early, before promising tester access. Spotify documents the Premium and development-mode restrictions in its [Web API reference](https://developer.spotify.com/documentation/web-api/reference/start-a-users-playback) and [February 2026 migration guide](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide); available permissions are listed in its [OAuth scopes reference](https://developer.spotify.com/documentation/web-api/concepts/scopes).
 
+### Current code organization
+
+The project-owned C++ implementation is split between the Stream Dock action and plugin classes, shared Spotify helper utilities, and a dedicated `TrackTextImageRenderer` module for Now Playing text artwork. C++ source, headers, and helper tests use the spacing convention in `AGENTS.md`. This structural cleanup does not change the beta feature scope or the outstanding live Spotify validation requirement. The vendored MiraBox SDK remains unchanged.
+
 ## 8. Plan for finishing by January 2027
 
 The work is split into four stages. Each stage has a clear result so we can spot problems early and keep the January deadline realistic.

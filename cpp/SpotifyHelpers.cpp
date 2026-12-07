@@ -4,151 +4,238 @@
 #include <sstream>
 
 namespace SpotifyHelpers {
+
 namespace {
 
 int getHexDigit(char characterValue) {
+
     if (characterValue >= '0' && characterValue <= '9')
         return characterValue - '0';
+
     if (characterValue >= 'a' && characterValue <= 'f')
         return characterValue - 'a' + 10;
+
     if (characterValue >= 'A' && characterValue <= 'F')
         return characterValue - 'A' + 10;
+
     return -1;
+
 }
 
 } // namespace
 
 std::string urlEncode(const std::string& textToEncode) {
+
     std::ostringstream encodedText;
+
     encodedText << std::uppercase << std::hex;
+
     for (unsigned char inputByte : textToEncode) {
+
         if ((inputByte >= 'a' && inputByte <= 'z') || (inputByte >= 'A' && inputByte <= 'Z') ||
             (inputByte >= '0' && inputByte <= '9') || inputByte == '-' || inputByte == '_' ||
             inputByte == '.' || inputByte == '~') {
+
             encodedText << inputByte;
+
         } else {
+
             encodedText << '%' << std::setw(2) << std::setfill('0') << static_cast<int>(inputByte);
+
         }
+
     }
     return encodedText.str();
+
 }
 
 std::string urlDecode(const std::string& textToDecode) {
+
     std::string decodedText;
+
     for (std::size_t characterIndex = 0; characterIndex < textToDecode.size(); ++characterIndex) {
+
         if (textToDecode[characterIndex] == '%' && characterIndex + 2 < textToDecode.size()) {
+
             const int highNibble = getHexDigit(textToDecode[characterIndex + 1]);
+
             const int lowNibble = getHexDigit(textToDecode[characterIndex + 2]);
+
             if (highNibble >= 0 && lowNibble >= 0) {
+
                 decodedText.push_back(static_cast<char>((highNibble << 4) | lowNibble));
+
                 characterIndex += 2;
+
                 continue;
+
             }
+
         }
         decodedText.push_back(textToDecode[characterIndex] == '+' ? ' '
                                                                   : textToDecode[characterIndex]);
+
     }
     return decodedText;
+
 }
 
 std::string extractQueryParameter(const std::string& requestUrl, const std::string& parameterName) {
+
     const auto queryStartPosition = requestUrl.find('?');
+
     if (queryStartPosition == std::string::npos)
         return {};
+
     std::istringstream queryStream(requestUrl.substr(queryStartPosition + 1));
+
     std::string parameterPair;
+
     while (std::getline(queryStream, parameterPair, '&')) {
+
         const auto equalsSignPosition = parameterPair.find('=');
+
         if (equalsSignPosition != std::string::npos &&
             parameterPair.substr(0, equalsSignPosition) == parameterName)
             return urlDecode(parameterPair.substr(equalsSignPosition + 1));
+
     }
     return {};
+
 }
 
 std::string htmlEscape(const std::string& textToEscape) {
+
     std::string escapedText;
+
     for (char inputCharacter : textToEscape) {
+
         switch (inputCharacter) {
+
         case '&':
             escapedText += "&amp;";
+
             break;
+
         case '<':
             escapedText += "&lt;";
+
             break;
+
         case '>':
             escapedText += "&gt;";
+
             break;
+
         case '"':
             escapedText += "&quot;";
+
             break;
+
         case '\'':
             escapedText += "&#39;";
+
             break;
+
         default:
             escapedText += inputCharacter;
+
             break;
+
         }
+
     }
     return escapedText;
+
 }
 
 std::string encodeBase64Url(const unsigned char* inputBytes, std::size_t inputByteCount) {
+
     static constexpr char BASE64_URL_ALPHABET[] =
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
     std::string encodedText;
+
     encodedText.reserve((inputByteCount * 4 + 2) / 3);
+
     for (std::size_t byteIndex = 0; byteIndex < inputByteCount; byteIndex += 3) {
+
         const unsigned int firstByte = inputBytes[byteIndex];
+
         const unsigned int secondByte =
             byteIndex + 1 < inputByteCount ? inputBytes[byteIndex + 1] : 0;
+
         const unsigned int thirdByte =
             byteIndex + 2 < inputByteCount ? inputBytes[byteIndex + 2] : 0;
+
         encodedText.push_back(BASE64_URL_ALPHABET[firstByte >> 2]);
+
         encodedText.push_back(BASE64_URL_ALPHABET[((firstByte & 3) << 4) | (secondByte >> 4)]);
+
         if (byteIndex + 1 < inputByteCount)
             encodedText.push_back(BASE64_URL_ALPHABET[((secondByte & 15) << 2) | (thirdByte >> 6)]);
+
         if (byteIndex + 2 < inputByteCount)
             encodedText.push_back(BASE64_URL_ALPHABET[thirdByte & 63]);
+
     }
     return encodedText;
+
 }
 
 std::string createTrackChangeErrorLabel(unsigned int httpStatusCode) {
+
     if (httpStatusCode == 401)
         return "Sign in again";
+
     if (httpStatusCode == 403)
         return "Premium required";
+
     if (httpStatusCode == 404)
         return "Start Spotify first";
+
     if (httpStatusCode == 429)
         return "Spotify busy. Try again";
+
     if (httpStatusCode >= 500)
         return "Spotify unavailable";
+
     return "Track change failed";
+
 }
 
 std::string createTrackChangeExceptionLabel(const std::string& errorMessage) {
+
     if (errorMessage.find("Connect Spotify") != std::string::npos)
         return "Connect Spotify";
+
     if (errorMessage.find("expired") != std::string::npos)
         return "Sign in again";
+
     return "Track change failed";
+
 }
 
 std::string createPlaybackErrorLabel(const std::string& errorMessage) {
+
     if (errorMessage.find("HTTP 404") != std::string::npos)
         return "Open Spotify";
+
     if (errorMessage.find("HTTP 401") != std::string::npos ||
         errorMessage.find("expired") != std::string::npos)
         return "Sign in again";
+
     if (errorMessage.find("HTTP 403") != std::string::npos)
         return "Check account";
+
     if (errorMessage.find("HTTP 429") != std::string::npos)
         return "Try again";
+
     if (errorMessage.find("Connect Spotify") != std::string::npos)
         return "Connect Spotify";
+
     return "Check Spotify";
+
 }
 
 } // namespace SpotifyHelpers
