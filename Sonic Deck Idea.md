@@ -1,18 +1,17 @@
-Sonic Deck is a plugin for MiraBox Stream Dock, a program for customizing Stream Dock keys. The currently working prototype is a loader/key-event test; the Spotify controls described below are the product vision and are not implemented yet.
+Sonic Deck is a Windows plugin for MiraBox Stream Dock, a program for customizing Stream Dock keys. The current implementation includes Spotify sign-in and playback controls; validation against a live Spotify account is still outstanding. The January 2027 beta scope is defined in the [product specification](Sonic%20Deck%20Product%20Specification.md).
 
-Sonic Deck's main purpose is to control the Spotify app on your machine with a set of buttons, that can be accessed directly from the Stream Deck as a shortcut.
+Sonic Deck's purpose is to control Spotify from customizable Stream Dock buttons.
 
-The project will have two types of features a must have features and a "nice to have" features.
-
-The longer-term product vision includes these features:
+The current beta actions are:
 
 * open Spotify
 * play/pause song in Spotify
 * change song to previous/next in Spotify
 * show information about current song (song name, artist)
 
+* connect to or disconnect from the shared Spotify account through a key inspector
 
-The plugin might have these features, if there is enough time:
+These longer-term ideas are deferred from the January 2027 beta:
 
 * change volume up/down/mute in Spotify, subject to Spotify API support or separate Windows audio-control work
 * show information about current song (art)

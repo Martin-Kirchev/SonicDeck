@@ -1,6 +1,6 @@
 # Sonic Deck — January 2027 Beta Specification
 
-**Status:** Proposed beta commitment; loader prototype validated  
+**Status:** Beta in development; loader/package path validated; Spotify integration implemented but not yet validated against a live Spotify account  
 **Target:** January 2027  
 **Product:** Sonic Deck plugin for MiraBox Stream Dock software
 
@@ -90,7 +90,7 @@ These can be considered for a later release after the core plugin has been teste
 - **SDK implementation:** MiraBox's C++ StreamDock Plugin SDK/template, with its source and bundled dependencies under `cpp/StreamDockCPPSDK`.
 - **Plugin package format:** A Windows `.sdPlugin` directory bundle. The package contains `manifest.json`, the plugin executable named by `CodePath`/`CodePathWin`, and the referenced image assets. The local test installs this folder under `%APPDATA%\Hotspot\StreamDock\plugins\` and restarts Stream Dock. This describes the validated development install format, not a signed installer or store submission format.
 - **Prototype compatibility declaration:** Windows 10 minimum and Stream Dock software 2.9 minimum, as declared in the prototype manifest. On 27 November 2026, the Hello Sonic Deck package was built, installed, loaded, and its key press behavior was confirmed by the project owner.
-- **Scope of validation:** This confirms the plugin host/package/key-event path only. Spotify authorization, API access, and playback actions remain unimplemented and unvalidated.
+- **Scope of validation:** The November 27 check confirmed the plugin host/package/key-event path for the Hello Sonic Deck prototype. Since then, the current source has added PKCE sign-in, shared protected refresh-token storage, playback status polling, Play / Pause, Previous Track, Next Track, Now Playing, and Open Spotify. Those Spotify flows and controls are implemented in source, but have not yet been validated against a live Spotify account and playback device. The development package and the finished visual design for every action also still need end-to-end checking against the acceptance criteria.
 
 These constraints must be checked early, before promising tester access. Spotify documents the Premium and development-mode restrictions in its [Web API reference](https://developer.spotify.com/documentation/web-api/reference/start-a-users-playback) and [February 2026 migration guide](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide); available permissions are listed in its [OAuth scopes reference](https://developer.spotify.com/documentation/web-api/concepts/scopes).
 
@@ -102,15 +102,15 @@ The work is split into four stages. Each stage has a clear result so we can spot
 
 Before building every button, confirm that Sonic Deck can be made into a MiraBox Stream Dock plugin and can connect to Spotify on Windows. Get one Spotify command working and confirm that Sonic Deck can read the current playback state. Check that the project owner's Spotify developer account and the intended few testers can be added to the app.
 
-**Progress:** The prototype now includes Spotify PKCE sign-in, Play / Pause, Now Playing, and per-key connect/disconnect controls with a shared protected token. SDK version 3 and the `.sdPlugin` directory bundle format are recorded above. Full Spotify-account authorization and playback validation still need to be completed on the target Windows setup.
+**Progress (December 7, 2026):** The implementation now includes all five beta actions—Open Spotify, Play / Pause, Previous Track, Next Track, and Now Playing—plus PKCE sign-in, per-key inspector connect/disconnect controls backed by a shared DPAPI-protected refresh token, playback polling, and key feedback. SDK version 3 and the `.sdPlugin` directory bundle format are recorded above. The loader/package check is complete. Stage 1's November 30 target date has passed, but its live Spotify authorization and playback validation are still outstanding, so Stage 1 is not complete and the beta acceptance criteria have not yet been met.
 
-**Ready to move on when:** the plugin can connect to Spotify, send a command, and receive playback information on the target Windows setup; the Stream Dock loader/package check is already complete.
+**Ready to move on when:** the plugin has connected to Spotify, sent a command, and received playback information on the target Windows setup; the Stream Dock loader/package check is already complete. The Spotify validation portion remains open.
 
 **Why this comes first:** if Spotify access or the Stream Dock plugin format blocks the project, we need to know while there is still time to adjust the beta plan.
 
 ### Stage 2 — Build the required features (December 2026)
 
-Build the Spotify sign-in and connection flow, the five required actions, Now Playing information, button designs, and useful messages for errors or unavailable controls. Do not add the deferred features from Section 6 during this stage.
+Finish and validate the Spotify sign-in and connection flow, the five required actions, Now Playing information, button designs, and useful messages for errors or unavailable controls. The source implementation is in place; live-account validation and any fixes it surfaces remain. Do not add the deferred features from Section 6 during this stage.
 
 **Ready to move on when:** every required action in Section 3 works on the target setup, including its normal display and its unavailable or error display.
 
