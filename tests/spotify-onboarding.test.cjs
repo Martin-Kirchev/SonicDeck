@@ -2,23 +2,30 @@ const assert = require('node:assert/strict');
 const filesystem = require('node:fs');
 const virtualMachine = require('node:vm');
 
-const pluginPackagePath = 'com.sonicdeck.streamdock.hello.sdPlugin';
+const pluginPackagePath = 'com.sonicdeck.streamdock.sonicdeck.sdPlugin';
 const pluginManifest = JSON.parse(
     filesystem.readFileSync(`${pluginPackagePath}/manifest.json`, 'utf8'),
 );
 const localizationStrings = JSON.parse(
     filesystem.readFileSync(`${pluginPackagePath}/en.json`, 'utf8'),
 );
-const propertyInspectorPath = `${pluginPackagePath}/spotify-inspector-v2.html`;
+const propertyInspectorPath = `${pluginPackagePath}/sonicdeck-inspector.html`;
 const propertyInspectorHtml = filesystem.readFileSync(propertyInspectorPath, 'utf8');
 
 assert.equal(pluginManifest.Actions.length, 5, 'all Spotify actions remain available');
 
+assert.equal(pluginManifest.CodePathWin, 'SonicDeck.exe');
+
 for (const pluginAction of pluginManifest.Actions) {
     assert.equal(
         pluginAction.PropertyInspectorPath,
-        'spotify-inspector-v2.html',
+        'sonicdeck-inspector.html',
         `${pluginAction.Name} has a Spotify connection inspector`,
+    );
+
+    assert.ok(
+        pluginAction.UUID.startsWith('com.sonicdeck.streamdock.sonicdeck.'),
+        `${pluginAction.Name} uses the Sonic Deck action namespace`,
     );
 
     assert.ok(
@@ -33,7 +40,7 @@ for (const pluginAction of pluginManifest.Actions) {
 }
 
 assert.equal(
-    pluginManifest.Actions.find((pluginAction) => pluginAction.UUID.endsWith('.hello')).States
+    pluginManifest.Actions.find((pluginAction) => pluginAction.UUID.endsWith('.playpause')).States
         .length,
     2,
 );
@@ -109,7 +116,7 @@ sandbox.window.connectElgatoStreamDeckSocket(
     'context-1',
     'register',
     '{}',
-    JSON.stringify({ action: 'com.sonicdeck.streamdock.hello.hello' }),
+    JSON.stringify({ action: 'com.sonicdeck.streamdock.sonicdeck.playpause' }),
 );
 
 const fakeWebSocket = FakeWebSocket.lastCreatedSocket;

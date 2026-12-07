@@ -1,0 +1,84 @@
+{
+  "Actions": [
+    {
+      "Icon": "images/actions/openSpotify",
+      "Name": "Open Spotify",
+      "PropertyInspectorPath": "sonicdeck-inspector.html",
+      "States": [{ "Image": "images/actions/openSpotify" }],
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Launch Spotify or bring it to the front",
+      "UUID": "com.sonicdeck.streamdock.sonicdeck.openspotify"
+    },
+    {
+      "Icon": "images/actions/actionIcon",
+      "Name": "Spotify Play / Pause",
+      "PropertyInspectorPath": "sonicdeck-inspector.html",
+      "States": [
+        {
+          "Image": "images/actions/playState"
+        },
+        {
+          "Image": "images/actions/pauseState"
+        }
+      ],
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Sign in to Spotify, then press to toggle playback",
+      "UUID": "com.sonicdeck.streamdock.sonicdeck.playpause"
+    },
+    {
+      "Icon": "images/actions/actionIcon",
+      "Name": "Spotify Now Playing",
+      "PropertyInspectorPath": "sonicdeck-inspector.html",
+      "States": [
+        {
+          "Image": "images/actions/actionIcon"
+        }
+      ],
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Show the current Spotify track and artist",
+      "UUID": "com.sonicdeck.streamdock.sonicdeck.nowplaying"
+    },
+    {
+      "Icon": "images/actions/actionIcon",
+      "Name": "Spotify Previous Track",
+      "PropertyInspectorPath": "sonicdeck-inspector.html",
+      "States": [{ "Image": "images/actions/previousTrackState" }],
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Play the previous Spotify track",
+      "UUID": "com.sonicdeck.streamdock.sonicdeck.previous"
+    },
+    {
+      "Icon": "images/actions/actionIcon",
+      "Name": "Spotify Next Track",
+      "PropertyInspectorPath": "sonicdeck-inspector.html",
+      "States": [{ "Image": "images/actions/nextTrackState" }],
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Skip to the next Spotify track",
+      "UUID": "com.sonicdeck.streamdock.sonicdeck.next"
+    }
+  ],
+  "SDKVersion": 3,
+  "Author": "Sonic Deck",
+  "Category": "Sonic Deck",
+  "CategoryIcon": "images/icons/pluginIcon",
+  "CodePath": "SonicDeck.exe",
+  "CodePathWin": "SonicDeck.exe",
+  "Description": "Control Spotify playback from Stream Dock with secure PKCE sign-in.",
+  "Name": "Sonic Deck",
+  "Icon": "images/icons/pluginIcon",
+  "Version": "0.3.0",
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Software": {
+    "MinimumVersion": "2.9"
+  }
+}

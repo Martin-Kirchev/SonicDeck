@@ -11,8 +11,8 @@ Get-Process -Name StreamDock -ErrorAction SilentlyContinue | Stop-Process -Force
 cmake -S cpp -B cpp/build -A x64
 cmake --build cpp/build --config Release
 
-Copy-Item cpp/build/Release/sonicDeckStreamDockHello.exe com.sonicdeck.streamdock.hello.sdPlugin/ -Force
-Copy-Item -Recurse -Force com.sonicdeck.streamdock.hello.sdPlugin "$env:APPDATA/Hotspot/StreamDock/plugins/"
+Copy-Item cpp/build/Release/SonicDeck.exe com.sonicdeck.streamdock.sonicdeck.sdPlugin/ -Force
+Copy-Item -Recurse -Force com.sonicdeck.streamdock.sonicdeck.sdPlugin "$env:APPDATA/Hotspot/StreamDock/plugins/"
 
 Start-Process -FilePath 'D:\Steam Deck\StreamDock.exe' -WorkingDirectory 'D:\Steam Deck' -PassThru
 ```

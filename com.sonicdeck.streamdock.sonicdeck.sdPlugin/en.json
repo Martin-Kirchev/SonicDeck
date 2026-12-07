@@ -1,0 +1,25 @@
+{
+  "Name": "Sonic Deck",
+  "Description": "Control Spotify playback from Stream Dock.",
+  "Category": "Sonic Deck",
+  "com.sonicdeck.streamdock.sonicdeck.openspotify": {
+    "Name": "Open Spotify",
+    "Tooltip": "Launch Spotify or bring it to the front"
+  },
+  "com.sonicdeck.streamdock.sonicdeck.playpause": {
+    "Name": "Spotify Play / Pause",
+    "Tooltip": "Connect Spotify in the key inspector, then press to toggle playback"
+  },
+  "com.sonicdeck.streamdock.sonicdeck.nowplaying": {
+    "Name": "Spotify Now Playing",
+    "Tooltip": "Show the current Spotify track and artist; connect in the key inspector"
+  },
+  "com.sonicdeck.streamdock.sonicdeck.previous": {
+    "Name": "Spotify Previous Track",
+    "Tooltip": "Play the previous Spotify track"
+  },
+  "com.sonicdeck.streamdock.sonicdeck.next": {
+    "Name": "Spotify Next Track",
+    "Tooltip": "Skip to the next Spotify track"
+  }
+}

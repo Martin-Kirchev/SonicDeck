@@ -93,7 +93,7 @@
       ) => {
         actionContext = actionContextId;
         const actionInfo = JSON.parse(actionInfoJson || '{}');
-        actionId = actionInfo.action || 'com.sonicdeck.streamdock.hello.hello';
+        actionId = actionInfo.action || 'com.sonicdeck.streamdock.sonicdeck.playpause';
         webSocketConnection = new WebSocket(`ws://127.0.0.1:${webSocketPort}`);
 
         webSocketConnection.onopen = () => {

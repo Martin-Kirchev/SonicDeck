@@ -5,15 +5,15 @@
 
 namespace {
 
-constexpr char HELLO_ACTION_ID[] = "com.sonicdeck.streamdock.hello.hello";
+constexpr char PLAY_PAUSE_ACTION_ID[] = "com.sonicdeck.streamdock.sonicdeck.playpause";
 
-constexpr char NOW_PLAYING_ACTION_ID[] = "com.sonicdeck.streamdock.hello.nowplaying";
+constexpr char NOW_PLAYING_ACTION_ID[] = "com.sonicdeck.streamdock.sonicdeck.nowplaying";
 
-constexpr char PREVIOUS_TRACK_ACTION_ID[] = "com.sonicdeck.streamdock.hello.previous";
+constexpr char PREVIOUS_TRACK_ACTION_ID[] = "com.sonicdeck.streamdock.sonicdeck.previous";
 
-constexpr char NEXT_TRACK_ACTION_ID[] = "com.sonicdeck.streamdock.hello.next";
+constexpr char NEXT_TRACK_ACTION_ID[] = "com.sonicdeck.streamdock.sonicdeck.next";
 
-constexpr char OPEN_SPOTIFY_ACTION_ID[] = "com.sonicdeck.streamdock.hello.openspotify";
+constexpr char OPEN_SPOTIFY_ACTION_ID[] = "com.sonicdeck.streamdock.sonicdeck.openspotify";
 
 } // namespace
 
@@ -28,7 +28,7 @@ std::shared_ptr<HSDAction> SonicDeckPlugin::GetOrCreateAction(const std::string&
 
     }
 
-    if (actionId != HELLO_ACTION_ID && actionId != NOW_PLAYING_ACTION_ID &&
+    if (actionId != PLAY_PAUSE_ACTION_ID && actionId != NOW_PLAYING_ACTION_ID &&
         actionId != PREVIOUS_TRACK_ACTION_ID && actionId != NEXT_TRACK_ACTION_ID &&
         actionId != OPEN_SPOTIFY_ACTION_ID) {
 
