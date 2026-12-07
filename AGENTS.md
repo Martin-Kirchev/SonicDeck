@@ -7,10 +7,12 @@
 
 ## Project Features
 
+- The plugin sends playback requests to Spotify’s Web API for the user’s active device; Spotify handles the audio.
+
 - Sonic Deck provides Spotify Play / Pause action.
 - Sonic Deck provides Spotify Now Playing action.
 - Sonic Deck provides Spotify Next / Previous action.
-- Sonic Deck provides open Spotify action.
+- Sonic Deck provides Spotify open action.
 
 ## Environment
 
@@ -24,27 +26,34 @@
 
 ## Project Structure
 
-├───.codex
-│   └───skills
-│       └───install-and-load
-├───com.sonicdeck.streamdock.hello.sdPlugin
-│   └───images
-│       ├───actions
-│       └───icons
-├───cpp
-│   ├───build
-│   │   ├───ALL_BUILD.dir
-│   │   ├───CMakeFiles
-│   │   ├───INSTALL.dir
-│   │   ├───Release
-│   │   ├───sonicDeckStreamDockHello.dir
-│   │   ├───StreamDockCPPSDK
-│   │   ├───x64
-│   │   └───ZERO_CHECK.dir
-│   └───StreamDockCPPSDK
-│       ├───StreamDockSDK
-│       └───Vendor
-└───tests
+- `AGENTS.md` — Project-specific instructions and conventions.
+- `README.md` — Project overview and current status.
+- `Sonic Deck Product Specification.md` — Beta scope, requirements, and acceptance criteria.
+- `Sonic Deck Idea.md` — Original product vision and deferred ideas.
+
+- `cpp/` — C++20 plugin and CMake project.
+  - `CMakeLists.txt` — Plugin build and C++ helper test configuration.
+  - `SonicDeckAction.cpp/.h` — Stream Dock actions, playback polling, and key feedback.
+  - `SonicDeckOAuthAction.cpp` — Spotify sign-in callback handling.
+  - `SpotifyAuth.cpp/.h` — PKCE and shared sign-in state.
+  - `SpotifyClient.cpp/.h` — Spotify API calls and access-token handling.
+  - `SpotifyHttp.cpp/.h` — HTTP transport.
+  - `SpotifyTokenStore.cpp/.h` — Protected refresh-token storage.
+  - `SpotifyHelpers.cpp/.h` — URL, callback, and error-label helpers.
+  - `TrackTextImageRenderer.cpp/.h` — Now Playing text rendering.
+  - `SonicDeckPlugin.cpp/.h`, `main.cpp` — Action registration and plugin entry point.
+  - `StreamDockCPPSDK/` — Vendored MiraBox SDK; do not modify during normal project work.
+  - `build/` — Generated build output.
+
+- `com.sonicdeck.streamdock.sonicdeck.sdPlugin/` — Installable development plugin package.
+  - `manifest.json` — Action declarations and plugin metadata.
+  - `sonicdeck-inspector.html`, `en.json` — Connection inspector and localization.
+  - `images/` — Plugin and action artwork.
+  - `README.md` — Local build, install, and manual testing instructions.
+
+- `tests/` — Automated tests.
+  - `spotify-onboarding.test.cjs` — Node.js test for the manifest and connection inspector.
+  - `spotify-helpers.test.cpp` — C++ helper test, configured through CMake/CTest.
 
 ## Important paths:
 
@@ -52,46 +61,57 @@
 
 ## Important:
 
+- Never change AGENTS.md without asking first (bold the permission message).
 - Always check for a relevant skill before executing a prompt on your own.
 - After each change change to the plugin code, run tests.
-- After a medium or a major change to the code, prompt the user to create a git commit.
+- After a medium or a major change to the code, prompt the user to create a git commit on a separate paragraph.
+- After a medium or a major change to the code, prompt the user to update the project documents (specification/idea/README) that describe the projects current status on a separate paragraph.
 
 ## Code Conventions
 
 - Treat `cpp/StreamDockCPPSDK` as vendored third-party code. Do not edit, reformat, rename, or remove files there during normal project work. If an SDK change is essential, keep it narrowly scoped and document the reason and affected files.
 
-- Always use camel case as a naming convention for creating functions
+- Always follow this C++ naming convention:
+
+    - Class names must be nouns and follow PascalCase (e.g., StudentRecord).
+    - Function names must describe actions and use camelCase (e.g., calculateSum).
+    - Variable names must be meaningful and descriptive rather than generic.
+    - Constants must be written in UPPER_CASE with underscores (e.g., MAX_SIZE).
 
 - Always write code that will be easy to read, review and debug.
 
 ## Code Style
 
+- Follow the example style for code spacing when writing code
+
 Bad Example:
 
 ```C++
-public static String my_function(String some_parameter) {
-    if ("value".equals(some_parameter)) {
-        System.out.println(some_parameter);
-        return some_parameter;
-    }
-    return null;
+string my_function(const string some_parameter) {
+    if (someParameter == "value") {
+        // some code
+        return "found";
+    } 
+    // some code
+    return "missing";
 }
 ```
-
 
 Corrected Example:
 
 ```C++
-public static String myFunction(String someParameter) {
+string myFunction(const string someParameter) {
 
-    if ("value".equals(someParameter)) {
+    if (someParameter == "value") {
 
-        System.out.println(someParameter);
+        // some code
 
-        return someParameter;
+        return "found";
     }
+    
+    // some code
 
-    return null;
+    return "missing";
 }
 ```
 
