@@ -115,7 +115,7 @@ std::string createTrackTextImage(const std::string& trackTitle, const std::strin
 
     drawTrackTextLine(trackTitle, 24, 42, 23, FontStyleBold);
 
-    drawTrackTextLine(artistNames, 76, 38, 17, FontStyleRegular);
+    drawTrackTextLine(artistNames, 68, 38, 17, FontStyleRegular);
 
     IStream* imageMemoryStream = nullptr;
 

@@ -176,24 +176,24 @@ std::string encodeBase64Url(const unsigned char* inputBytes, std::size_t inputBy
 std::string createSpotifyErrorLabel(unsigned int httpStatusCode) {
 
     if (httpStatusCode == 401)
-        return "Sign in to Spotify";
+        return "Sign in";
     if (httpStatusCode == 403)
-        return "Check Spotify access";
+        return "Check access";
     if (httpStatusCode == 404)
-        return "No active device";
+        return "No device found";
     if (httpStatusCode == 429)
-        return "Try again soon";
+        return "Try again";
     if (httpStatusCode >= 500)
-        return "Spotify unreachable";
-    return "Spotify request failed";
+        return "Spotify offline";
+    return "Request failed";
 }
 
 std::string createSpotifyExceptionLabel(const std::string& errorMessage) {
 
     if (errorMessage.find("Connect Spotify") != std::string::npos)
-        return "Sign in to Spotify";
+        return "Sign in";
     if (errorMessage.find("expired") != std::string::npos)
-        return "Sign in to Spotify";
+        return "Sign in";
 
     const auto statusStart = errorMessage.find("HTTP ");
 
@@ -211,7 +211,7 @@ std::string createSpotifyExceptionLabel(const std::string& errorMessage) {
         }
 
     }
-    return "Spotify unreachable";
+    return "Spotify offline";
 }
 
 std::string createTrackChangeErrorLabel(unsigned int httpStatusCode) {

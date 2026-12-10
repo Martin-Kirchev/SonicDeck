@@ -1,4 +1,5 @@
 #include "SpotifyHelpers.h"
+#include "TrackTextDisplayCache.h"
 
 #include <iostream>
 #include <stdexcept>
@@ -37,51 +38,63 @@ int main() {
 
     verifyCondition(encodeBase64Url(nullptr, 0).empty(), "empty Base64URL encoding");
 
-    verifyCondition(createSpotifyErrorLabel(401) == "Sign in to Spotify", "401 label");
+    verifyCondition(createSpotifyErrorLabel(401) == "Sign in", "401 label");
 
-    verifyCondition(createSpotifyErrorLabel(403) == "Check Spotify access", "403 label");
+    verifyCondition(createSpotifyErrorLabel(403) == "Check access", "403 label");
 
-    verifyCondition(createSpotifyErrorLabel(404) == "No active device", "404 label");
+    verifyCondition(createSpotifyErrorLabel(404) == "No device found", "404 label");
 
-    verifyCondition(createSpotifyErrorLabel(429) == "Try again soon", "429 label");
+    verifyCondition(createSpotifyErrorLabel(429) == "Try again", "429 label");
 
-    verifyCondition(createSpotifyErrorLabel(503) == "Spotify unreachable", "5xx label");
+    verifyCondition(createSpotifyErrorLabel(503) == "Spotify offline", "5xx label");
 
-    verifyCondition(createSpotifyErrorLabel(400) == "Spotify request failed",
+    verifyCondition(createSpotifyErrorLabel(400) == "Request failed",
                     "default HTTP label");
 
     verifyCondition(createSpotifyExceptionLabel("Connect Spotify in the key inspector") ==
-                        "Sign in to Spotify",
+                        "Sign in",
                     "not connected label");
 
-    verifyCondition(createSpotifyExceptionLabel("Spotify sign-in expired") == "Sign in to Spotify",
+    verifyCondition(createSpotifyExceptionLabel("Spotify sign-in expired") == "Sign in",
                     "expired sign-in label");
 
     verifyCondition(createSpotifyExceptionLabel("Spotify HTTPS request failed") ==
-                        "Spotify unreachable",
+                        "Spotify offline",
                     "unreachable exception label");
 
     verifyCondition(createPlaybackErrorLabel("Spotify playback command returned HTTP 404") ==
-                        "No active device",
+                        "No device found",
                     "playback 404 label");
 
     verifyCondition(createPlaybackErrorLabel("Spotify playback command returned HTTP 401") ==
-                        "Sign in to Spotify",
+                        "Sign in",
                     "playback 401 label");
 
     verifyCondition(createPlaybackErrorLabel("Spotify playback command returned HTTP 403") ==
-                        "Check Spotify access",
+                        "Check access",
                     "playback 403 label");
 
     verifyCondition(createPlaybackErrorLabel("Spotify playback command returned HTTP 429") ==
-                        "Try again soon",
+                        "Try again",
                     "playback 429 label");
 
-    verifyCondition(createPlaybackErrorLabel("Connect Spotify first") == "Sign in to Spotify",
+    verifyCondition(createPlaybackErrorLabel("Connect Spotify first") == "Sign in",
                     "playback disconnected label");
 
-    verifyCondition(createPlaybackErrorLabel("unexpected failure") == "Spotify unreachable",
+    verifyCondition(createPlaybackErrorLabel("unexpected failure") == "Spotify offline",
                     "default playback label");
+
+    TrackTextDisplayCache trackTextDisplayCache;
+
+    trackTextDisplayCache.update("Current track", "Current artist");
+
+    verifyCondition(trackTextDisplayCache.matches("Current track", "Current artist"),
+                    "matching track display is cached");
+
+    trackTextDisplayCache.clear();
+
+    verifyCondition(!trackTextDisplayCache.matches("Current track", "Current artist"),
+                    "track display cache invalidates when the action reappears");
 
     std::cout << "Spotify helper behavior passed.\n";
 

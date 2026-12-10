@@ -10,7 +10,7 @@
       "UUID": "com.sonicdeck.streamdock.sonicdeck.openspotify"
     },
     {
-      "Icon": "images/actions/actionIcon",
+      "Icon": "images/actions/playState",
       "Name": "Spotify Play / Pause",
       "PropertyInspectorPath": "sonicdeck-inspector.html",
       "States": [
@@ -41,7 +41,7 @@
       "UUID": "com.sonicdeck.streamdock.sonicdeck.nowplaying"
     },
     {
-      "Icon": "images/actions/actionIcon",
+      "Icon": "images/actions/previousTrackState",
       "Name": "Spotify Previous Track",
       "PropertyInspectorPath": "sonicdeck-inspector.html",
       "States": [{ "Image": "images/actions/previousTrackState" }],
@@ -51,7 +51,7 @@
       "UUID": "com.sonicdeck.streamdock.sonicdeck.previous"
     },
     {
-      "Icon": "images/actions/actionIcon",
+      "Icon": "images/actions/nextTrackState",
       "Name": "Spotify Next Track",
       "PropertyInspectorPath": "sonicdeck-inspector.html",
       "States": [{ "Image": "images/actions/nextTrackState" }],

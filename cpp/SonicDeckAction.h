@@ -1,15 +1,16 @@
 #pragma once
 
 #include "StreamDockCPPSDK/StreamDockSDK/HSDAction.h"
+#include "TrackTextDisplayCache.h"
 
 #include <atomic>
 #include <chrono>
-#include <condition_variable>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
 
-class SonicDeckAction : public HSDAction {
+class SonicDeckAction : public HSDAction, public std::enable_shared_from_this<SonicDeckAction> {
 
   public:
     SonicDeckAction(HSDConnectionManager* connectionManager, const std::string& actionId,
@@ -55,9 +56,7 @@ class SonicDeckAction : public HSDAction {
 
     void setTrackStatusDisplay(const std::string& statusMessage);
 
-    std::string displayedTrackTitle;
-
-    std::string displayedArtistNames;
+    TrackTextDisplayCache trackTextDisplayCache;
 
     bool trackDisplayEnabled;
 
@@ -81,30 +80,14 @@ class SonicDeckAction : public HSDAction {
 
     std::thread playbackPollingThread;
 
-    std::condition_variable commandCondition;
-
-    std::mutex commandMutex;
-
-    bool commandWorkerStopping = false;
-
-    bool playbackCommandPending = false;
-
-    bool trackCommandPending = false;
-
-    std::thread commandWorkerThread;
-
     std::string getSpotifyClientId();
 
     void startPlaybackPolling();
 
     void stopPollingThread();
 
-    void startCommandWorker();
-
-    void stopCommandWorker();
-
     void queuePlaybackCommand(bool isTrackCommand);
 
-    void processPlaybackCommands();
+    void queueOpenSpotifyCommand();
 
 };

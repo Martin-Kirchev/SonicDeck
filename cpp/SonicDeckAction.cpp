@@ -9,6 +9,9 @@
 #include <windows.h>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
+#include <deque>
+#include <functional>
 #include <mutex>
 #include <shellapi.h>
 #include <stdexcept>
@@ -24,6 +27,98 @@ constexpr LONG MIN_SPOTIFY_WINDOW_HEIGHT = 160;
 std::mutex spotifyLaunchMutex;
 
 std::chrono::steady_clock::time_point lastSpotifyLaunchRequestAt{};
+
+class PlaybackCommandExecutor {
+
+  public:
+    PlaybackCommandExecutor() : commandThread(&PlaybackCommandExecutor::processCommands, this) {
+
+    }
+
+    ~PlaybackCommandExecutor() {
+
+        {
+            std::lock_guard queueLock(queueMutex);
+
+            shouldStop = true;
+
+        }
+        commandCondition.notify_one();
+
+        if (commandThread.joinable())
+            commandThread.join();
+
+    }
+
+    void submit(std::function<void()> command) {
+
+        {
+            std::lock_guard queueLock(queueMutex);
+
+            commandQueue.push_back(std::move(command));
+
+        }
+        commandCondition.notify_one();
+
+    }
+
+  private:
+    std::condition_variable commandCondition;
+
+    std::deque<std::function<void()>> commandQueue;
+
+    std::mutex queueMutex;
+
+    bool shouldStop = false;
+
+    std::thread commandThread;
+
+    void processCommands() {
+
+        while (true) {
+
+            std::function<void()> command;
+
+            {
+                std::unique_lock queueLock(queueMutex);
+
+                commandCondition.wait(queueLock, [this]() {
+
+                    return shouldStop || !commandQueue.empty();
+
+                });
+
+                if (shouldStop && commandQueue.empty())
+                    return;
+
+                command = std::move(commandQueue.front());
+
+                commandQueue.pop_front();
+
+            }
+
+            try {
+
+                command();
+
+            } catch (const std::exception&) {
+
+                HSDLogger::LogMessage("Queued Spotify command failed.");
+
+            }
+
+        }
+
+    }
+};
+
+PlaybackCommandExecutor& getPlaybackCommandExecutor() {
+
+    static PlaybackCommandExecutor playbackCommandExecutor;
+
+    return playbackCommandExecutor;
+
+}
 
 bool isSpotifyProcessRunning() {
 
@@ -62,15 +157,14 @@ HWND findSpotifyWindow() {
 
         HWND spotifyWindowHandle = nullptr;
 
+        int windowPriority = -1;
+
         long long largestWindowArea = 0;
 
     } spotifyWindowSearch;
 
     EnumWindows(
         [](HWND enumeratedWindow, LPARAM windowSearchContext) -> BOOL {
-
-            if (!IsWindowVisible(enumeratedWindow))
-                return TRUE;
 
             RECT windowRectangle{};
 
@@ -107,17 +201,27 @@ HWND findSpotifyWindow() {
             if (!spotifyExecutableFound || _wcsicmp(wcsrchr(spotifyExecutablePath, L'\\')
                                                         ? wcsrchr(spotifyExecutablePath, L'\\') + 1
                                                         : spotifyExecutablePath,
-                                                    L"Spotify.exe") != 0 ||
-                GetWindow(enumeratedWindow, GW_OWNER))
+                                                    L"Spotify.exe") != 0)
                 return TRUE;
             auto* windowSearchResult = reinterpret_cast<WindowSearch*>(windowSearchContext);
 
+            const bool windowIsVisible = IsWindowVisible(enumeratedWindow) != FALSE;
+
+            const bool windowIsOwned = GetWindow(enumeratedWindow, GW_OWNER) != nullptr;
+
+            const int candidateWindowPriority = windowIsVisible ? (windowIsOwned ? 2 : 3)
+                                                                 : (windowIsOwned ? 0 : 1);
+
             const long long windowArea = static_cast<long long>(windowWidth) * windowHeight;
 
-            if (windowArea <= windowSearchResult->largestWindowArea)
+            if (candidateWindowPriority < windowSearchResult->windowPriority ||
+                (candidateWindowPriority == windowSearchResult->windowPriority &&
+                 windowArea <= windowSearchResult->largestWindowArea))
                 return TRUE;
 
             windowSearchResult->spotifyWindowHandle = enumeratedWindow;
+
+            windowSearchResult->windowPriority = candidateWindowPriority;
 
             windowSearchResult->largestWindowArea = windowArea;
 
@@ -128,45 +232,54 @@ HWND findSpotifyWindow() {
     return spotifyWindowSearch.spotifyWindowHandle;
 }
 
-void bringSpotifyWindowToFront(HWND spotifyWindowHandle) {
+bool bringSpotifyWindowToFront(HWND spotifyWindowHandle) {
 
     if (!spotifyWindowHandle)
-        return;
-    DWORD spotifyProcessId = 0;
+        return false;
 
-    const DWORD spotifyThreadId = GetWindowThreadProcessId(spotifyWindowHandle, &spotifyProcessId);
+    const DWORD spotifyThreadId = GetWindowThreadProcessId(spotifyWindowHandle, nullptr);
 
     const DWORD currentThreadId = GetCurrentThreadId();
+
+    const HWND currentForegroundWindow = GetForegroundWindow();
+
+    const DWORD foregroundThreadId = currentForegroundWindow
+                                         ? GetWindowThreadProcessId(currentForegroundWindow, nullptr)
+                                         : 0;
+
+    bool foregroundInputAttached = false;
+
+    bool spotifyInputAttached = false;
 
     MSG threadMessage{};
 
     PeekMessageW(&threadMessage, nullptr, WM_USER, WM_USER, PM_NOREMOVE);
 
-    const bool inputThreadsAttached =
-        spotifyThreadId != currentThreadId &&
-        AttachThreadInput(currentThreadId, spotifyThreadId, TRUE) != FALSE;
+    if (foregroundThreadId != 0 && foregroundThreadId != currentThreadId &&
+        foregroundThreadId != spotifyThreadId)
+        foregroundInputAttached =
+            AttachThreadInput(currentThreadId, foregroundThreadId, TRUE) != FALSE;
 
-    if (spotifyProcessId != 0)
-        AllowSetForegroundWindow(spotifyProcessId);
+    if (spotifyThreadId != 0 && spotifyThreadId != currentThreadId)
+        spotifyInputAttached = AttachThreadInput(currentThreadId, spotifyThreadId, TRUE) != FALSE;
 
-    ShowWindowAsync(spotifyWindowHandle, SW_RESTORE);
-
-    SetWindowPos(spotifyWindowHandle, HWND_TOPMOST, 0, 0, 0, 0,
-                 SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+    ShowWindow(spotifyWindowHandle, SW_RESTORE);
 
     BringWindowToTop(spotifyWindowHandle);
 
-    SetForegroundWindow(spotifyWindowHandle);
+    const bool foregroundRequestSucceeded = SetForegroundWindow(spotifyWindowHandle) != FALSE;
 
     SetActiveWindow(spotifyWindowHandle);
 
     SetFocus(spotifyWindowHandle);
 
-    SetWindowPos(spotifyWindowHandle, HWND_NOTOPMOST, 0, 0, 0, 0,
-                 SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
-
-    if (inputThreadsAttached)
+    if (spotifyInputAttached)
         AttachThreadInput(currentThreadId, spotifyThreadId, FALSE);
+
+    if (foregroundInputAttached)
+        AttachThreadInput(currentThreadId, foregroundThreadId, FALSE);
+
+    return foregroundRequestSucceeded || GetForegroundWindow() == spotifyWindowHandle;
 
 }
 
@@ -180,15 +293,11 @@ SonicDeckAction::SonicDeckAction(HSDConnectionManager* connectionManager,
       isTrackSkipAction(isTrackSkipAction), isPreviousTrackAction(isPreviousTrackAction),
       isOpenSpotifyAction(shouldLaunchSpotify) {
 
-    startCommandWorker();
-
 }
 
 SonicDeckAction::~SonicDeckAction() {
 
     stopPollingThread();
-
-    stopCommandWorker();
 
 }
 
@@ -200,6 +309,8 @@ std::string SonicDeckAction::getSpotifyClientId() {
 void SonicDeckAction::WillAppear(const nlohmann::json&) {
 
     lastDisplayedPlaybackState = -1;
+
+    trackTextDisplayCache.clear();
 
     startPlaybackPolling();
 
@@ -294,80 +405,31 @@ void SonicDeckAction::stopPollingThread() {
 
 }
 
-void SonicDeckAction::startCommandWorker() {
-
-    commandWorkerThread = std::thread(&SonicDeckAction::processPlaybackCommands, this);
-
-}
-
-void SonicDeckAction::stopCommandWorker() {
-
-    {
-        std::lock_guard commandLock(commandMutex);
-
-        commandWorkerStopping = true;
-
-    }
-    commandCondition.notify_one();
-
-    if (commandWorkerThread.joinable())
-        commandWorkerThread.join();
-
-}
-
 void SonicDeckAction::queuePlaybackCommand(bool isTrackCommand) {
 
-    {
-        std::lock_guard commandLock(commandMutex);
+    const auto action = shared_from_this();
 
-        if (commandWorkerStopping)
-            return;
+    getPlaybackCommandExecutor().submit([action, isTrackCommand]() {
 
         if (isTrackCommand)
-            trackCommandPending = true;
+            action->skipToAdjacentTrack();
 
         else
-            playbackCommandPending = true;
+            action->togglePlayback();
 
-    }
-    commandCondition.notify_one();
+    });
 
 }
 
-void SonicDeckAction::processPlaybackCommands() {
+void SonicDeckAction::queueOpenSpotifyCommand() {
 
-    while (true) {
+    const auto action = shared_from_this();
 
-        bool shouldRunTrackCommand = false;
+    getPlaybackCommandExecutor().submit([action]() {
 
-        {
-            std::unique_lock commandLock(commandMutex);
+        action->launchSpotify();
 
-            commandCondition.wait(commandLock, [this]() {
-
-                return commandWorkerStopping || playbackCommandPending || trackCommandPending;
-
-            });
-
-            if (commandWorkerStopping)
-                return;
-
-            shouldRunTrackCommand = trackCommandPending;
-
-            trackCommandPending = false;
-
-            if (!shouldRunTrackCommand)
-                playbackCommandPending = false;
-
-        }
-
-        if (shouldRunTrackCommand)
-            skipToAdjacentTrack();
-
-        else
-            togglePlayback();
-
-    }
+    });
 
 }
 
@@ -389,7 +451,7 @@ void SonicDeckAction::startPlaybackPolling() {
     if (trackDisplayEnabled) {
 
         if (SpotifyClient::loadToken().empty())
-            setTrackStatusDisplay("Sign in to Spotify");
+            setTrackStatusDisplay("Sign in");
 
         else {
 
@@ -407,7 +469,7 @@ void SonicDeckAction::startPlaybackPolling() {
 
         lastDisplayedPlaybackState = 0;
 
-        SetTitle(SpotifyClient::loadToken().empty() ? "Sign in to Spotify"
+        SetTitle(SpotifyClient::loadToken().empty() ? "Sign in"
                                                    : getPrimaryCommandTitle());
 
     } else {
@@ -416,7 +478,7 @@ void SonicDeckAction::startPlaybackPolling() {
 
         lastDisplayedPlaybackState = 0;
 
-        SetTitle(SpotifyClient::loadToken().empty() ? "Sign in to Spotify"
+        SetTitle(SpotifyClient::loadToken().empty() ? "Sign in"
                                                    : getPrimaryCommandTitle());
 
     }
@@ -435,21 +497,25 @@ void SonicDeckAction::startPlaybackPolling() {
 
                     try {
 
-                        const auto playbackResponse = SpotifyClient::getCurrentPlayback(spotifyClientId);
+                        const auto playbackResponse =
+                            SpotifyClient::getCurrentPlayback(spotifyClientId);
 
                         if (!shouldStopPolling && !isActionBusy.load()) {
+
+                            if (playbackResponse.statusCode == 200)
+                                shouldPreserveCommandError = false;
 
                             if (playbackResponse.statusCode == 204) {
 
                                 if (trackDisplayEnabled)
-                                    setTrackStatusDisplay("No active device");
+                                    setTrackStatusDisplay("No device found");
 
                                 else {
 
                                     if (!isTrackSkipAction)
                                         SetState(0);
 
-                                    SetTitle("No active device");
+                                    SetTitle("No device found");
 
                                 }
 
@@ -514,10 +580,10 @@ void SonicDeckAction::startPlaybackPolling() {
                            !isActionBusy.load()) {
 
                     if (trackDisplayEnabled)
-                        setTrackStatusDisplay("Sign in to Spotify");
+                        setTrackStatusDisplay("Sign in");
 
                     else
-                        SetTitle("Sign in to Spotify");
+                        SetTitle("Sign in");
 
                 }
 
@@ -545,7 +611,9 @@ void SonicDeckAction::KeyUp(const nlohmann::json&) {
 
     if (isOpenSpotifyAction) {
 
-        launchSpotify();
+        SetTitle("Working…");
+
+        queueOpenSpotifyCommand();
 
         return;
     }
@@ -553,14 +621,14 @@ void SonicDeckAction::KeyUp(const nlohmann::json&) {
         return;
     if (SpotifyAuth::isSignInInProgress()) {
 
-        SetTitle("Sign in to Spotify");
+        SetTitle("Sign in");
 
         return;
 
     }
     if (SpotifyClient::loadToken().empty()) {
 
-        SetTitle("Sign in to Spotify");
+        SetTitle("Sign in");
 
         return;
     }
@@ -572,15 +640,15 @@ void SonicDeckAction::launchSpotify() {
 
     std::lock_guard launchLock(spotifyLaunchMutex);
 
-    SetTitle("Opening Spotify…");
+    SetTitle("Working…");
 
     const HWND spotifyWindowHandle = findSpotifyWindow();
 
     if (spotifyWindowHandle) {
 
-        bringSpotifyWindowToFront(spotifyWindowHandle);
+        const bool spotifyWasActivated = bringSpotifyWindowToFront(spotifyWindowHandle);
 
-        SetTitle("Open Spotify");
+        SetTitle(spotifyWasActivated ? "Open Spotify" : "Click Spotify");
 
         return;
     }
@@ -597,7 +665,7 @@ void SonicDeckAction::launchSpotify() {
 
         if (reinterpret_cast<INT_PTR>(shellResult) <= 32) {
 
-            SetTitle("Could not open Spotify");
+            SetTitle("Launch failed");
 
             return;
 
@@ -615,9 +683,10 @@ void SonicDeckAction::launchSpotify() {
 
         if (launchedSpotifyWindowHandle) {
 
-            bringSpotifyWindowToFront(launchedSpotifyWindowHandle);
+            const bool spotifyWasActivated =
+                bringSpotifyWindowToFront(launchedSpotifyWindowHandle);
 
-            SetTitle("Open Spotify");
+            SetTitle(spotifyWasActivated ? "Open Spotify" : "Click Spotify");
 
             return;
         }
@@ -628,8 +697,7 @@ void SonicDeckAction::launchSpotify() {
         lastSpotifyLaunchRequestAt.time_since_epoch().count() > 0 &&
         std::chrono::steady_clock::now() - lastSpotifyLaunchRequestAt < std::chrono::seconds(5);
 
-    SetTitle(isSpotifyProcessRunning() || launchRequestIsRecent ? "Spotify is starting…"
-                                                               : "Spotify did not open");
+    SetTitle(isSpotifyProcessRunning() || launchRequestIsRecent ? "Starting…" : "Launch failed");
 
 }
 
@@ -721,17 +789,25 @@ void SonicDeckAction::setNoPlaybackDisplay() {
 
 void SonicDeckAction::setTrackStatusDisplay(const std::string& statusMessage) {
 
-    if (displayedTrackTitle == statusMessage && displayedArtistNames.empty()) {
+    if (trackTextDisplayCache.matches(statusMessage, {})) {
 
         SetTitle(statusMessage);
 
         return;
     }
-    displayedTrackTitle = statusMessage;
-
-    displayedArtistNames.clear();
+    trackTextDisplayCache.update(statusMessage, {});
 
     SetState(0);
+
+    try {
+
+        SetImage(TrackTextImageRenderer::createTrackTextImage({}, {}));
+
+    } catch (const std::exception&) {
+
+        HSDLogger::LogMessage("Could not render Spotify status information.");
+
+    }
 
     SetTitle(statusMessage);
 
@@ -743,7 +819,7 @@ void SonicDeckAction::setTrackDisplay(const nlohmann::json& playbackSnapshot) {
 
     if (trackItem.is_null() || !trackItem.is_object()) {
 
-        setTrackStatusDisplay("No track playing");
+        setTrackStatusDisplay("Nothing playing");
 
         return;
     }
@@ -772,7 +848,7 @@ void SonicDeckAction::setTrackDisplay(const nlohmann::json& playbackSnapshot) {
         }
     if (trackTitle.empty()) {
 
-        setTrackStatusDisplay("No track playing");
+        setTrackStatusDisplay("Nothing playing");
 
         return;
     }
@@ -783,15 +859,13 @@ void SonicDeckAction::setTrackDisplay(const nlohmann::json& playbackSnapshot) {
 void SonicDeckAction::setTrackTextDisplay(const std::string& trackTitle,
                                           const std::string& artistNames) {
 
-    if (displayedTrackTitle == trackTitle && displayedArtistNames == artistNames) {
+    if (trackTextDisplayCache.matches(trackTitle, artistNames)) {
 
         SetTitle(getPrimaryCommandTitle());
 
         return;
     }
-    displayedTrackTitle = trackTitle;
-
-    displayedArtistNames = artistNames;
+    trackTextDisplayCache.update(trackTitle, artistNames);
 
     try {
 
@@ -801,7 +875,7 @@ void SonicDeckAction::setTrackTextDisplay(const std::string& trackTitle,
 
     } catch (const std::exception&) {
 
-        SetTitle(trackTitle + (artistNames.empty() ? std::string{} : "\n" + artistNames));
+        SetTitle("Now Playing");
 
         HSDLogger::LogMessage("Could not render Spotify track information.");
 
