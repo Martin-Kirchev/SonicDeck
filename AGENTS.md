@@ -31,7 +31,7 @@
 - `Sonic Deck Product Specification.md` — Beta scope, requirements, and acceptance criteria.
 - `Sonic Deck Idea.md` — Original product vision and deferred ideas.
 
-- `cpp/` — C++20 plugin and CMake project.
+- `cpp/` — C++ plugin and CMake project.
   - `CMakeLists.txt` — Plugin build and C++ helper test configuration.
   - `SonicDeckAction.cpp/.h` — Stream Dock actions, playback polling, and key feedback.
   - `SonicDeckOAuthAction.cpp` — Spotify sign-in callback handling.

@@ -12,5 +12,5 @@ Use this workflow when you’ve changed Sonic Deck’s C++ code and want to rebu
 5. Copy the executable into the plugin package: ```Copy-Item cpp/build/Release/SonicDeck.exe com.sonicdeck.streamdock.sonicdeck.sdPlugin/ -Force```.
 6. Install the plugin package into StreamDock’s plugins folder: ```Copy-Item -Recurse -Force com.sonicdeck.streamdock.sonicdeck.sdPlugin "$env:APPDATA/Hotspot/StreamDock/plugins/"```.
 7. After copying the plugin, verify that this folder exists: %APPDATA%\Hotspot\StreamDock\plugins\com.sonicdeck.streamdock.sonicdeck.sdPlugin
-7. Launch StreamDock on user's screen.
+7. Launch StreamDock elevated so it opens reliably: ```Start-Process -FilePath 'D:\Steam Deck\StreamDock.exe' -WorkingDirectory 'D:\Steam Deck' -Verb RunAs -PassThru```.
 8. Ask the user to re-add the updated shortcuts to the Stream Dock with bold text.
