@@ -3,7 +3,6 @@
     {
       "Icon": "images/actions/openSpotify",
       "Name": "Open Spotify",
-      "PropertyInspectorPath": "sonicdeck-inspector.html",
       "States": [{ "Image": "images/actions/openSpotify" }],
       "Controllers": ["Keypad"],
       "SupportedInMultiActions": false,

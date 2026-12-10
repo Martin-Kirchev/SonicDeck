@@ -42,13 +42,17 @@ class SonicDeckAction : public HSDAction {
 
     std::string getSpotifyAuthStatus();
 
-    void setPlaybackDisplay(bool isPlaying, bool shouldUpdateTitle = true);
+    std::string getPrimaryCommandTitle() const;
+
+    void setPlaybackDisplay(bool isPlaying);
 
     void setNoPlaybackDisplay();
 
     void setTrackDisplay(const nlohmann::json& playback);
 
     void setTrackTextDisplay(const std::string& trackTitle, const std::string& artistNames);
+
+    void setTrackStatusDisplay(const std::string& statusMessage);
 
     std::string displayedTrackTitle;
 
@@ -65,6 +69,8 @@ class SonicDeckAction : public HSDAction {
     std::atomic<bool> isActionBusy{false};
 
     std::atomic<bool> shouldStopPolling{false};
+
+    std::atomic<bool> shouldPreserveCommandError{false};
 
     std::atomic<int> lastDisplayedPlaybackState{-1};
 

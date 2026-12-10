@@ -1,6 +1,7 @@
 #include "SpotifyHelpers.h"
 
 #include <iomanip>
+#include <exception>
 #include <sstream>
 
 namespace SpotifyHelpers {
@@ -172,44 +173,60 @@ std::string encodeBase64Url(const unsigned char* inputBytes, std::size_t inputBy
     return encodedText;
 }
 
-std::string createTrackChangeErrorLabel(unsigned int httpStatusCode) {
+std::string createSpotifyErrorLabel(unsigned int httpStatusCode) {
 
     if (httpStatusCode == 401)
-        return "Sign in again";
+        return "Sign in to Spotify";
     if (httpStatusCode == 403)
-        return "Premium required";
+        return "Check Spotify access";
     if (httpStatusCode == 404)
-        return "Start Spotify first";
+        return "No active device";
     if (httpStatusCode == 429)
-        return "Spotify busy. Try again";
+        return "Try again soon";
     if (httpStatusCode >= 500)
-        return "Spotify unavailable";
-    return "Track change failed";
+        return "Spotify unreachable";
+    return "Spotify request failed";
+}
+
+std::string createSpotifyExceptionLabel(const std::string& errorMessage) {
+
+    if (errorMessage.find("Connect Spotify") != std::string::npos)
+        return "Sign in to Spotify";
+    if (errorMessage.find("expired") != std::string::npos)
+        return "Sign in to Spotify";
+
+    const auto statusStart = errorMessage.find("HTTP ");
+
+    if (statusStart != std::string::npos) {
+
+        try {
+
+            const auto statusCode = static_cast<unsigned int>(
+                std::stoul(errorMessage.substr(statusStart + 5)));
+
+            return createSpotifyErrorLabel(statusCode);
+
+        } catch (const std::exception&) {
+
+        }
+
+    }
+    return "Spotify unreachable";
+}
+
+std::string createTrackChangeErrorLabel(unsigned int httpStatusCode) {
+
+    return createSpotifyErrorLabel(httpStatusCode);
 }
 
 std::string createTrackChangeExceptionLabel(const std::string& errorMessage) {
 
-    if (errorMessage.find("Connect Spotify") != std::string::npos)
-        return "Connect Spotify";
-    if (errorMessage.find("expired") != std::string::npos)
-        return "Sign in again";
-    return "Track change failed";
+    return createSpotifyExceptionLabel(errorMessage);
 }
 
 std::string createPlaybackErrorLabel(const std::string& errorMessage) {
 
-    if (errorMessage.find("HTTP 404") != std::string::npos)
-        return "Open Spotify";
-    if (errorMessage.find("HTTP 401") != std::string::npos ||
-        errorMessage.find("expired") != std::string::npos)
-        return "Sign in again";
-    if (errorMessage.find("HTTP 403") != std::string::npos)
-        return "Check account";
-    if (errorMessage.find("HTTP 429") != std::string::npos)
-        return "Try again";
-    if (errorMessage.find("Connect Spotify") != std::string::npos)
-        return "Connect Spotify";
-    return "Check Spotify";
+    return createSpotifyExceptionLabel(errorMessage);
 }
 
 } // namespace SpotifyHelpers

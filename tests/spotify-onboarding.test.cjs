@@ -17,11 +17,19 @@ assert.equal(pluginManifest.Actions.length, 5, 'all Spotify actions remain avail
 assert.equal(pluginManifest.CodePathWin, 'SonicDeck.exe');
 
 for (const pluginAction of pluginManifest.Actions) {
-    assert.equal(
-        pluginAction.PropertyInspectorPath,
-        'sonicdeck-inspector.html',
-        `${pluginAction.Name} has a Spotify connection inspector`,
-    );
+    if (pluginAction.UUID.endsWith('.openspotify')) {
+        assert.equal(
+            pluginAction.PropertyInspectorPath,
+            undefined,
+            'Open Spotify has no Spotify sign-in inspector',
+        );
+    } else {
+        assert.equal(
+            pluginAction.PropertyInspectorPath,
+            'sonicdeck-inspector.html',
+            `${pluginAction.Name} has a Spotify connection inspector`,
+        );
+    }
 
     assert.ok(
         pluginAction.UUID.startsWith('com.sonicdeck.streamdock.sonicdeck.'),

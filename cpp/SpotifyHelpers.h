@@ -15,6 +15,10 @@ std::string htmlEscape(const std::string& textToEscape);
 
 std::string encodeBase64Url(const unsigned char* inputBytes, std::size_t inputByteCount);
 
+std::string createSpotifyErrorLabel(unsigned int httpStatusCode);
+
+std::string createSpotifyExceptionLabel(const std::string& errorMessage);
+
 std::string createTrackChangeErrorLabel(unsigned int httpStatusCode);
 
 std::string createTrackChangeExceptionLabel(const std::string& errorMessage);

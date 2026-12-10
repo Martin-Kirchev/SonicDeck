@@ -18,7 +18,7 @@ The January beta will include an installable plugin with these five actions:
 
 | Stream Dock action | What it does | Button appearance |
 |---|---|---|
-| Open Spotify | Launches the Spotify desktop app. If Spotify is already open, brings it to the foreground. | Spotify-inspired app icon; brief pressed state. |
+| Open Spotify | Launches the Spotify desktop app or brings the existing app window to the foreground, avoiding a duplicate launch. | Spotify-inspired app icon; brief pressed state. |
 | Play / Pause | Toggles playback on the user's active Spotify device. | Play or pause glyph reflects the latest known playback state. |
 | Previous Track | Requests the previous track on the active device. | Previous-track glyph. |
 | Next Track | Skips to the next track on the active device. | Next-track glyph. |
@@ -39,13 +39,13 @@ The actions will have a consistent visual style, recognizable at Stream Dock but
 ### First use
 
 1. The user installs Sonic Deck in MiraBox Stream Dock software and adds the desired actions to keys.
-2. From either Spotify action's inspector, the user can connect an account and open Spotify's authorization page, or disconnect the shared account.
-3. After authorization, the user returns to Stream Dock and presses a control key. Sonic Deck shows a short status or error if Spotify is disconnected or playback is unavailable.
+2. From a playback action's inspector, the user can connect an account and open Spotify's authorization page, or disconnect the shared account. Open Spotify has no sign-in control because launching the app does not use Spotify's API.
+3. After authorization, the user returns to Stream Dock and presses a control key. Sonic Deck shows a short message when sign-in is needed, no active device is available, or Spotify cannot be reached.
 4. The Now Playing key begins showing the current song and artist when Spotify playback information is available.
 
 ### Normal use
 
-Playback keys issue one action per press. The Play/Pause key shows the latest state Sonic Deck has received. The Now Playing key refreshes periodically while connected and responds to track changes. If metadata is unavailable, it displays a concise state such as “Spotify not connected” or “Nothing playing,” rather than stale song information.
+Playback keys show the primary command while idle, show “Working…” during a press, and return to the command after success. Play / Pause shows “Play” while paused and “Pause” while playing. On failure, keys show a concise error under the key icon. Missing sign-in and active-device errors are always visible in text; the keys do not use Stream Dock alert or success indicators. The Now Playing key is display-only, refreshes periodically while connected, and responds to track changes.
 
 There may be a short delay between a press and the displayed state changing because commands and playback status are obtained through Spotify services. The UI must not imply success when Spotify reports that a command failed.
 
@@ -106,7 +106,7 @@ The work is split into four stages. Each stage has a clear result so we can spot
 
 Before building every button, confirm that Sonic Deck can be made into a MiraBox Stream Dock plugin and can connect to Spotify on Windows. Get one Spotify command working and confirm that Sonic Deck can read the current playback state. Check that the project owner's Spotify developer account and the intended few testers can be added to the app.
 
-**Progress (December 7, 2026):** The implementation now includes all five beta actions—Open Spotify, Play / Pause, Previous Track, Next Track, and Now Playing—plus PKCE sign-in, per-key inspector connect/disconnect controls backed by a shared DPAPI-protected refresh token, playback polling, and key feedback. SDK version 3 and the `.sdPlugin` directory bundle format are recorded above. The loader/package check is complete. Stage 1's November 30 target date has passed, but its live Spotify authorization and playback validation are still outstanding, so Stage 1 is not complete and the beta acceptance criteria have not yet been met.
+**Progress (December 10, 2026):** The implementation now includes all five beta actions—Open Spotify, Play / Pause, Previous Track, Next Track, and Now Playing—plus PKCE sign-in, playback action inspector connect/disconnect controls backed by a shared DPAPI-protected refresh token, playback polling, and key feedback. Playback keys show their command, a working state, or concise text errors without Stream Dock alert/success indicators. Now Playing is display-only. Open Spotify has no sign-in controls, checks for an existing Spotify process before launching, and selects the main visible Spotify window. SDK version 3 and the `.sdPlugin` directory bundle format are recorded above. The loader/package check is complete. Stage 1's November 30 target date has passed, but its live Spotify authorization and playback validation are still outstanding, so Stage 1 is not complete and the beta acceptance criteria have not yet been met.
 
 **Ready to move on when:** the plugin has connected to Spotify, sent a command, and received playback information on the target Windows setup; the Stream Dock loader/package check is already complete. The Spotify validation portion remains open.
 

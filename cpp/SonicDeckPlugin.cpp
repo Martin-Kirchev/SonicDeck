@@ -24,7 +24,13 @@ std::shared_ptr<HSDAction> SonicDeckPlugin::GetOrCreateAction(const std::string&
 
     if (existingAction != actionsByContext.end()) {
 
-        return existingAction->second;
+        if (existingAction->second->GetAction() == actionId)
+            return existingAction->second;
+
+        existingAction->second->WillDisAppear(nlohmann::json::object());
+
+        actionsByContext.erase(existingAction);
+
     }
 
     if (actionId != PLAY_PAUSE_ACTION_ID && actionId != NOW_PLAYING_ACTION_ID &&

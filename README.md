@@ -1,6 +1,6 @@
 # Sonic Deck
 
-Sonic Deck is a Windows plugin for MiraBox Stream Dock software that lets users control Spotify playback from customizable Stream Dock buttons. The current implementation provides five actions: Open Spotify, Play / Pause, Previous Track, Next Track, and Now Playing. Each action's inspector can connect or disconnect the shared Spotify account.
+Sonic Deck is a Windows plugin for MiraBox Stream Dock software that lets users control Spotify playback from customizable Stream Dock buttons. The current implementation provides five actions: Open Spotify, Play / Pause, Previous Track, Next Track, and Now Playing. The playback actions' inspectors can connect or disconnect the shared Spotify account; Open Spotify launches the app without requiring sign-in.
 
 Sonic Deck does not play or stream audio. Spotify remains the player, and playback commands are sent to the user's active Spotify device.
 
@@ -10,13 +10,13 @@ The first beta is targeted for January 2027, is intended for Windows, and is for
 
 | Action | Description |
 | --- | --- |
-| Open Spotify | Launch or bring the Spotify desktop app to the foreground. |
+| Open Spotify | Launch Spotify or bring its existing window to the foreground without starting a duplicate instance. |
 | Play / Pause | Toggle playback on the active Spotify device. |
 | Previous Track | Request the previous track. |
 | Next Track | Skip to the next track. |
 | Now Playing | Display the current track title and artist. |
 
-Buttons show playback state and provide feedback for unavailable, disconnected, or failed requests. Playback status is polled every two seconds while actions are visible. Now Playing clears stale track details when playback is unavailable or nothing is playing.
+Playback keys show their command while idle, **Working…** during a press, and a short error when a command fails. Play / Pause shows **Play** when playback is paused and **Pause** when playback is active. The keys show **Sign in to Spotify** when disconnected, **No active device** when no device is available, and concise messages for other Spotify errors. Now Playing is display-only and polls every two seconds while visible. Errors and successes use key text without Stream Dock alert indicators.
 
 ## Code organization
 
@@ -24,7 +24,7 @@ The C++ action handles Stream Dock events, playback polling, and key feedback. O
 
 ## Spotify connection and requirements
 
-Users connect their Spotify account through Authorization Code with PKCE in any action's inspector. The app Client ID is built into the plugin; a refresh token is stored for the current Windows user and protected with DPAPI, and disconnecting removes the saved token and cached access token. Access tokens, refresh tokens, authorization codes, and message payloads are not written to plugin logs. Playback control depends on Spotify account eligibility and an available active playback device. Spotify's developer access limits mean the beta is intended for the project owner and up to four testers, not public distribution.
+Users connect their Spotify account through Authorization Code with PKCE in a playback action's inspector. The app Client ID is built into the plugin; a refresh token is stored for the current Windows user and protected with DPAPI, and disconnecting removes the saved token and cached access token. Access tokens, refresh tokens, authorization codes, and message payloads are not written to plugin logs. Playback control depends on Spotify account eligibility and an available active playback device. Spotify's developer access limits mean the beta is intended for the project owner and up to four testers, not public distribution.
 
 Spotify's API access policies and requirements may affect who can use the plugin. See Spotify's [Web API documentation](https://developer.spotify.com/documentation/web-api) for current details. Sonic Deck will report unavailable commands rather than implying that a failed command succeeded.
 
