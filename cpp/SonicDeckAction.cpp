@@ -180,11 +180,15 @@ SonicDeckAction::SonicDeckAction(HSDConnectionManager* connectionManager,
       isTrackSkipAction(isTrackSkipAction), isPreviousTrackAction(isPreviousTrackAction),
       isOpenSpotifyAction(shouldLaunchSpotify) {
 
+    startCommandWorker();
+
 }
 
 SonicDeckAction::~SonicDeckAction() {
 
     stopPollingThread();
+
+    stopCommandWorker();
 
 }
 
@@ -287,6 +291,83 @@ void SonicDeckAction::stopPollingThread() {
 
     if (playbackPollingThread.joinable())
         playbackPollingThread.join();
+
+}
+
+void SonicDeckAction::startCommandWorker() {
+
+    commandWorkerThread = std::thread(&SonicDeckAction::processPlaybackCommands, this);
+
+}
+
+void SonicDeckAction::stopCommandWorker() {
+
+    {
+        std::lock_guard commandLock(commandMutex);
+
+        commandWorkerStopping = true;
+
+    }
+    commandCondition.notify_one();
+
+    if (commandWorkerThread.joinable())
+        commandWorkerThread.join();
+
+}
+
+void SonicDeckAction::queuePlaybackCommand(bool isTrackCommand) {
+
+    {
+        std::lock_guard commandLock(commandMutex);
+
+        if (commandWorkerStopping)
+            return;
+
+        if (isTrackCommand)
+            trackCommandPending = true;
+
+        else
+            playbackCommandPending = true;
+
+    }
+    commandCondition.notify_one();
+
+}
+
+void SonicDeckAction::processPlaybackCommands() {
+
+    while (true) {
+
+        bool shouldRunTrackCommand = false;
+
+        {
+            std::unique_lock commandLock(commandMutex);
+
+            commandCondition.wait(commandLock, [this]() {
+
+                return commandWorkerStopping || playbackCommandPending || trackCommandPending;
+
+            });
+
+            if (commandWorkerStopping)
+                return;
+
+            shouldRunTrackCommand = trackCommandPending;
+
+            trackCommandPending = false;
+
+            if (!shouldRunTrackCommand)
+                playbackCommandPending = false;
+
+        }
+
+        if (shouldRunTrackCommand)
+            skipToAdjacentTrack();
+
+        else
+            togglePlayback();
+
+    }
 
 }
 
@@ -483,11 +564,7 @@ void SonicDeckAction::KeyUp(const nlohmann::json&) {
 
         return;
     }
-    if (isTrackSkipAction)
-        skipToAdjacentTrack();
-
-    else
-        togglePlayback();
+    queuePlaybackCommand(isTrackSkipAction);
 
 }
 

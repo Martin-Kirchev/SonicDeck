@@ -16,7 +16,7 @@ The first beta is targeted for January 2027, is intended for Windows, and is for
 | Next Track | Skip to the next track. |
 | Now Playing | Display the current track title and artist. |
 
-Playback keys show their command while idle, **Working…** during a press, and a short error when a command fails. Play / Pause shows **Play** when playback is paused and **Pause** when playback is active. The keys show **Sign in to Spotify** when disconnected, **No active device** when no device is available, and concise messages for other Spotify errors. Now Playing is display-only and polls every two seconds while visible. Errors and successes use key text without Stream Dock alert indicators.
+Playback keys show their command while idle, **Working…** during a press, and a short error when a command fails. Playback and track skip requests run on a per-action worker thread, keeping slow Spotify requests off the SDK websocket event thread. Play / Pause shows **Play** when playback is paused and **Pause** when playback is active. The keys show **Sign in to Spotify** when disconnected, **No active device** when no device is available, and concise messages for other Spotify errors. Now Playing is display-only and polls every two seconds while visible. Errors and successes use key text without Stream Dock alert indicators.
 
 ## Code organization
 

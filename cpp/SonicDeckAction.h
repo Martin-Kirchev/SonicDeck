@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -80,10 +81,30 @@ class SonicDeckAction : public HSDAction {
 
     std::thread playbackPollingThread;
 
+    std::condition_variable commandCondition;
+
+    std::mutex commandMutex;
+
+    bool commandWorkerStopping = false;
+
+    bool playbackCommandPending = false;
+
+    bool trackCommandPending = false;
+
+    std::thread commandWorkerThread;
+
     std::string getSpotifyClientId();
 
     void startPlaybackPolling();
 
     void stopPollingThread();
+
+    void startCommandWorker();
+
+    void stopCommandWorker();
+
+    void queuePlaybackCommand(bool isTrackCommand);
+
+    void processPlaybackCommands();
 
 };
