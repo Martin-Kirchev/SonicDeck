@@ -10,7 +10,7 @@ The first beta is targeted for January 2027, is intended for Windows, and is for
 
 | Action | Description |
 | --- | --- |
-| Open Spotify | Launch Spotify or bring its existing window to the foreground without starting a duplicate instance. |
+| Open Spotify | Launch Spotify or bring its existing window to the foreground. On a cold launch, the action keeps the main Spotify window and closes additional large Spotify windows created by that launch. |
 | Play / Pause | Toggle playback on the active Spotify device. |
 | Previous Track | Request the previous track. |
 | Next Track | Skip to the next track. |

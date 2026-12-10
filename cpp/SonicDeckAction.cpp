@@ -8,6 +8,7 @@
 #include "StreamDockCPPSDK/StreamDockSDK/HSDLogger.h"
 #include <windows.h>
 #include <atomic>
+#include <algorithm>
 #include <chrono>
 #include <condition_variable>
 #include <deque>
@@ -15,8 +16,10 @@
 #include <mutex>
 #include <shellapi.h>
 #include <stdexcept>
+#include <string>
 #include <thread>
 #include <tlhelp32.h>
+#include <vector>
 
 namespace {
 
@@ -230,6 +233,77 @@ HWND findSpotifyWindow() {
         reinterpret_cast<LPARAM>(&spotifyWindowSearch));
 
     return spotifyWindowSearch.spotifyWindowHandle;
+}
+
+std::vector<HWND> getSpotifyWindows() {
+
+    std::vector<HWND> spotifyWindowHandles;
+
+    EnumWindows(
+        [](HWND enumeratedWindow, LPARAM windowHandlesContext) -> BOOL {
+
+            RECT windowRectangle{};
+
+            if (!GetWindowRect(enumeratedWindow, &windowRectangle))
+                return TRUE;
+
+            if (windowRectangle.right - windowRectangle.left < MIN_SPOTIFY_WINDOW_WIDTH ||
+                windowRectangle.bottom - windowRectangle.top < MIN_SPOTIFY_WINDOW_HEIGHT)
+                return TRUE;
+
+            DWORD spotifyProcessId = 0;
+
+            GetWindowThreadProcessId(enumeratedWindow, &spotifyProcessId);
+
+            HANDLE spotifyProcess =
+                OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, spotifyProcessId);
+
+            if (!spotifyProcess)
+                return TRUE;
+
+            wchar_t spotifyExecutablePath[MAX_PATH]{};
+
+            DWORD executablePathLength = MAX_PATH;
+
+            const bool spotifyExecutableFound =
+                QueryFullProcessImageNameW(spotifyProcess, 0, spotifyExecutablePath,
+                                           &executablePathLength) != FALSE;
+
+            CloseHandle(spotifyProcess);
+
+            if (!spotifyExecutableFound)
+                return TRUE;
+
+            const wchar_t* executableName = wcsrchr(spotifyExecutablePath, L'\\');
+
+            if (_wcsicmp(executableName ? executableName + 1 : spotifyExecutablePath,
+                         L"Spotify.exe") != 0)
+                return TRUE;
+
+            auto* spotifyWindowHandles = reinterpret_cast<std::vector<HWND>*>(windowHandlesContext);
+
+            spotifyWindowHandles->push_back(enumeratedWindow);
+
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&spotifyWindowHandles));
+
+    return spotifyWindowHandles;
+
+}
+
+void closeNewSpotifyWindows(const std::vector<HWND>& existingWindowHandles,
+                            HWND windowToKeep) {
+
+    for (const HWND spotifyWindowHandle : getSpotifyWindows()) {
+
+        if (spotifyWindowHandle != windowToKeep &&
+            std::find(existingWindowHandles.begin(), existingWindowHandles.end(),
+                      spotifyWindowHandle) == existingWindowHandles.end())
+            PostMessageW(spotifyWindowHandle, WM_CLOSE, 0, 0);
+
+    }
+
 }
 
 bool bringSpotifyWindowToFront(HWND spotifyWindowHandle) {
@@ -658,10 +732,38 @@ void SonicDeckAction::launchSpotify() {
         lastSpotifyLaunchRequestAt.time_since_epoch().count() > 0 &&
         currentTime - lastSpotifyLaunchRequestAt < std::chrono::seconds(5);
 
+    std::vector<HWND> existingSpotifyWindowHandles;
+
+    bool spotifyWasLaunchedByThisRequest = false;
+
     if (!isSpotifyProcessRunning() && !launchRequestWasRecent) {
 
-        const auto shellResult = ShellExecuteW(nullptr, L"open", L"spotify:", nullptr, nullptr,
-                                               SW_SHOWNORMAL);
+        existingSpotifyWindowHandles = getSpotifyWindows();
+
+        wchar_t appDataPath[MAX_PATH]{};
+
+        const DWORD appDataPathLength =
+            GetEnvironmentVariableW(L"APPDATA", appDataPath, MAX_PATH);
+
+        std::wstring spotifyExecutablePath;
+
+        if (appDataPathLength > 0 && appDataPathLength < MAX_PATH) {
+
+            spotifyExecutablePath = appDataPath;
+
+            spotifyExecutablePath += L"\\Spotify\\Spotify.exe";
+
+        }
+
+        const bool installedSpotifyExecutableExists =
+            !spotifyExecutablePath.empty() &&
+            GetFileAttributesW(spotifyExecutablePath.c_str()) != INVALID_FILE_ATTRIBUTES;
+
+        const auto shellResult = installedSpotifyExecutableExists
+                                     ? ShellExecuteW(nullptr, L"open", spotifyExecutablePath.c_str(),
+                                                     nullptr, nullptr, SW_SHOWNORMAL)
+                                     : ShellExecuteW(nullptr, L"open", L"spotify:", nullptr,
+                                                     nullptr, SW_SHOWNORMAL);
 
         if (reinterpret_cast<INT_PTR>(shellResult) <= 32) {
 
@@ -673,6 +775,8 @@ void SonicDeckAction::launchSpotify() {
 
         lastSpotifyLaunchRequestAt = std::chrono::steady_clock::now();
 
+        spotifyWasLaunchedByThisRequest = true;
+
     }
 
     for (int windowSearchAttempt = 0; windowSearchAttempt < 30; ++windowSearchAttempt) {
@@ -683,8 +787,19 @@ void SonicDeckAction::launchSpotify() {
 
         if (launchedSpotifyWindowHandle) {
 
+            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+
+            const HWND stableSpotifyWindowHandle = findSpotifyWindow();
+
+            const HWND windowToKeep = stableSpotifyWindowHandle
+                                          ? stableSpotifyWindowHandle
+                                          : launchedSpotifyWindowHandle;
+
+            if (spotifyWasLaunchedByThisRequest)
+                closeNewSpotifyWindows(existingSpotifyWindowHandles, windowToKeep);
+
             const bool spotifyWasActivated =
-                bringSpotifyWindowToFront(launchedSpotifyWindowHandle);
+                bringSpotifyWindowToFront(windowToKeep);
 
             SetTitle(spotifyWasActivated ? "Open Spotify" : "Click Spotify");
 
