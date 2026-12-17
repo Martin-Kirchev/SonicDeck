@@ -662,7 +662,7 @@ void SonicDeckAction::startPlaybackPolling() {
                 }
 
             }
-            for (int pollDelayIteration = 0; pollDelayIteration < 20 && !shouldStopPolling;
+            for (int pollDelayIteration = 0; pollDelayIteration < 10 && !shouldStopPolling;
 
                  ++pollDelayIteration) {
 

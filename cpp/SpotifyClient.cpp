@@ -186,7 +186,7 @@ SpotifyHttp::Response getCurrentPlayback(const std::string& clientId) {
     std::lock_guard cacheLock(playbackCache.mutex);
 
     if (playbackCache.valid && playbackCache.clientId == clientId &&
-        std::chrono::steady_clock::now() - playbackCache.updated < std::chrono::milliseconds(1900))
+        std::chrono::steady_clock::now() - playbackCache.updated < std::chrono::milliseconds(900))
         return playbackCache.response;
     const auto playbackResponse = sendApiRequest(clientId, L"/v1/me/player", L"GET", {},
                                                  nullptr, 3000);
