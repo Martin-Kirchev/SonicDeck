@@ -32,4 +32,4 @@ The January 2027 beta scope is narrower than this vision; see [Sonic Deck Produc
 
 ## Current implementation note
 
-The current C++ implementation separates Stream Dock key behavior, OAuth callback handling, Spotify API and token handling, HTTP transport, protected token storage, shared URL helpers, and Now Playing image rendering into project modules. Live Spotify account and playback validation remains outstanding as described in the product specification.
+The current C++ implementation separates Stream Dock key behavior, OAuth callback handling, Spotify API and token handling, HTTP transport, protected token storage, shared URL helpers, and Now Playing image rendering into project modules. Rate-limit cooldowns, outage status and recovery, guarded worker/callback exception boundaries, and automatic HTTP/socket resource cleanup are also implemented. The C++ release build and automated helper/onboarding checks pass, while live Spotify, Wi-Fi recovery, real rate-limit responses, and injected failure validation remain outstanding as described in the product specification.
