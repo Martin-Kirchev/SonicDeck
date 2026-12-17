@@ -1,5 +1,7 @@
 #include "SpotifyHttp.h"
 
+#include "SpotifyHelpers.h"
+
 #include <windows.h>
 #include <winhttp.h>
 
@@ -86,6 +88,49 @@ Response sendRequest(const wchar_t* hostName, const wchar_t* requestPath,
         WinHttpQueryHeaders(httpRequest, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
                             WINHTTP_HEADER_NAME_BY_INDEX, &response.statusCode,
                             &statusCodeBufferSize, WINHTTP_NO_HEADER_INDEX);
+
+        if (response.statusCode == 429) {
+
+            DWORD retryAfterBufferSize = 0;
+
+            WinHttpQueryHeaders(httpRequest, WINHTTP_QUERY_CUSTOM, L"Retry-After", nullptr,
+                                &retryAfterBufferSize, WINHTTP_NO_HEADER_INDEX);
+
+            if (GetLastError() == ERROR_INSUFFICIENT_BUFFER && retryAfterBufferSize >= sizeof(wchar_t)) {
+
+                std::wstring retryAfterHeader(retryAfterBufferSize / sizeof(wchar_t), L'\0');
+
+                if (WinHttpQueryHeaders(httpRequest, WINHTTP_QUERY_CUSTOM, L"Retry-After",
+                                        retryAfterHeader.data(), &retryAfterBufferSize,
+                                        WINHTTP_NO_HEADER_INDEX)) {
+
+                    while (!retryAfterHeader.empty() && retryAfterHeader.back() == L'\0')
+                        retryAfterHeader.pop_back();
+
+                    std::string narrowRetryAfter;
+
+                    for (const wchar_t character : retryAfterHeader) {
+
+                        if (character < L'0' || character > L'9') {
+
+                            narrowRetryAfter.clear();
+
+                            break;
+
+                        }
+
+                        narrowRetryAfter.push_back(static_cast<char>(character));
+
+                    }
+
+                    response.retryAfterSeconds =
+                        SpotifyHelpers::parseRetryAfterSeconds(narrowRetryAfter);
+
+                }
+
+            }
+
+        }
 
         DWORD availableByteCount = 0;
 

@@ -17,6 +17,9 @@ std::string encodeBase64Url(const unsigned char* inputBytes, std::size_t inputBy
 
 std::string createSpotifyErrorLabel(unsigned int httpStatusCode);
 
+std::uint32_t parseRetryAfterSeconds(const std::string& headerValue,
+                                    std::uint32_t fallbackSeconds = 1);
+
 std::string createSpotifyExceptionLabel(const std::string& errorMessage);
 
 std::string createTrackChangeErrorLabel(unsigned int httpStatusCode);

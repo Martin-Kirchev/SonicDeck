@@ -6,6 +6,7 @@
 #include <nlohmann/json.hpp>
 
 #include <chrono>
+#include <condition_variable>
 #include <mutex>
 #include <stdexcept>
 
@@ -20,6 +21,38 @@ std::string cachedClientId;
 std::string cachedAccessToken;
 
 std::chrono::steady_clock::time_point cachedAccessTokenExpiry{};
+
+std::mutex rateLimitMutex;
+
+std::condition_variable rateLimitCondition;
+
+std::chrono::steady_clock::time_point rateLimitUntil{};
+
+void waitForRateLimitCooldown() {
+
+    std::unique_lock rateLimitLock(rateLimitMutex);
+
+    while (std::chrono::steady_clock::now() < rateLimitUntil)
+        rateLimitCondition.wait_until(rateLimitLock, rateLimitUntil);
+
+}
+
+void applyRateLimitCooldown(const SpotifyHttp::Response& response) {
+
+    if (response.statusCode != 429)
+        return;
+
+    const auto retryAfterSeconds = response.retryAfterSeconds.value_or(1);
+
+    std::lock_guard rateLimitLock(rateLimitMutex);
+
+    const auto requestedDeadline = std::chrono::steady_clock::now() +
+                                   std::chrono::seconds(retryAfterSeconds);
+
+    if (requestedDeadline > rateLimitUntil)
+        rateLimitUntil = requestedDeadline;
+
+}
 
 struct PlaybackCache {
 
@@ -149,14 +182,21 @@ SpotifyHttp::Response sendApiRequest(const std::string& clientId,
                                      const wchar_t* additionalHeaders,
                                      std::uint32_t timeoutMilliseconds) {
 
+    waitForRateLimitCooldown();
+
     auto accessToken = getAccessToken(clientId, timeoutMilliseconds);
 
     auto response = SpotifyHttp::sendRequest(L"api.spotify.com", requestPath, httpMethod,
                                              accessToken, requestBody, additionalHeaders,
                                              timeoutMilliseconds);
 
-    if (response.statusCode != 401)
+    if (response.statusCode != 401) {
+
+        applyRateLimitCooldown(response);
+
         return response;
+
+    }
 
     {
         std::lock_guard accessTokenCacheLock(accessTokenMutex);
@@ -174,9 +214,15 @@ SpotifyHttp::Response sendApiRequest(const std::string& clientId,
 
     accessToken = getAccessToken(clientId, timeoutMilliseconds);
 
-    return SpotifyHttp::sendRequest(L"api.spotify.com", requestPath, httpMethod,
-                                    accessToken, requestBody, additionalHeaders,
-                                    timeoutMilliseconds);
+    waitForRateLimitCooldown();
+
+    response = SpotifyHttp::sendRequest(L"api.spotify.com", requestPath, httpMethod,
+                                         accessToken, requestBody, additionalHeaders,
+                                         timeoutMilliseconds);
+
+    applyRateLimitCooldown(response);
+
+    return response;
 }
 
 SpotifyHttp::Response getCurrentPlayback(const std::string& clientId) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 namespace SpotifyHttp {
@@ -8,6 +9,8 @@ namespace SpotifyHttp {
 struct Response {
 
     std::uint32_t statusCode = 0;
+
+    std::optional<std::uint32_t> retryAfterSeconds;
 
     std::string responseBody;
 

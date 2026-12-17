@@ -51,6 +51,18 @@ int main() {
     verifyCondition(createSpotifyErrorLabel(400) == "Request failed",
                     "default HTTP label");
 
+    verifyCondition(parseRetryAfterSeconds("12") == 12, "Retry-After seconds parsing");
+
+    verifyCondition(parseRetryAfterSeconds("0") == 0, "zero Retry-After parsing");
+
+    verifyCondition(parseRetryAfterSeconds("") == 1, "missing Retry-After fallback");
+
+    verifyCondition(parseRetryAfterSeconds("invalid", 3) == 3,
+                    "invalid Retry-After fallback");
+
+    verifyCondition(parseRetryAfterSeconds("4294967296", 4) == 4,
+                    "overflowing Retry-After fallback");
+
     verifyCondition(createSpotifyExceptionLabel("Connect Spotify in the key inspector") ==
                         "Sign in",
                     "not connected label");

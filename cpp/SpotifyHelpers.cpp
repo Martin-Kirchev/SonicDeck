@@ -3,6 +3,7 @@
 #include <iomanip>
 #include <exception>
 #include <sstream>
+#include <limits>
 
 namespace SpotifyHelpers {
 
@@ -186,6 +187,32 @@ std::string createSpotifyErrorLabel(unsigned int httpStatusCode) {
     if (httpStatusCode >= 500)
         return "Spotify offline";
     return "Request failed";
+}
+
+std::uint32_t parseRetryAfterSeconds(const std::string& headerValue,
+                                    std::uint32_t fallbackSeconds) {
+
+    if (headerValue.empty())
+        return fallbackSeconds;
+
+    std::uint64_t parsedSeconds = 0;
+
+    for (const char digit : headerValue) {
+
+        if (digit < '0' || digit > '9')
+            return fallbackSeconds;
+
+        const auto digitValue = static_cast<unsigned int>(digit - '0');
+
+        if (parsedSeconds >
+            (std::numeric_limits<std::uint32_t>::max() - digitValue) / 10)
+            return fallbackSeconds;
+
+        parsedSeconds = parsedSeconds * 10 + digitValue;
+
+    }
+
+    return static_cast<std::uint32_t>(parsedSeconds);
 }
 
 std::string createSpotifyExceptionLabel(const std::string& errorMessage) {
