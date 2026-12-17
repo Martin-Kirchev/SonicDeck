@@ -15,6 +15,10 @@ constexpr char NEXT_TRACK_ACTION_ID[] = "com.sonicdeck.streamdock.sonicdeck.next
 
 constexpr char OPEN_SPOTIFY_ACTION_ID[] = "com.sonicdeck.streamdock.sonicdeck.openspotify";
 
+constexpr char VOLUME_UP_ACTION_ID[] = "com.sonicdeck.streamdock.sonicdeck.volumeup";
+
+constexpr char VOLUME_DOWN_ACTION_ID[] = "com.sonicdeck.streamdock.sonicdeck.volumedown";
+
 } // namespace
 
 std::shared_ptr<HSDAction> SonicDeckPlugin::GetOrCreateAction(const std::string& actionId,
@@ -35,7 +39,8 @@ std::shared_ptr<HSDAction> SonicDeckPlugin::GetOrCreateAction(const std::string&
 
     if (actionId != PLAY_PAUSE_ACTION_ID && actionId != NOW_PLAYING_ACTION_ID &&
         actionId != PREVIOUS_TRACK_ACTION_ID && actionId != NEXT_TRACK_ACTION_ID &&
-        actionId != OPEN_SPOTIFY_ACTION_ID) {
+        actionId != OPEN_SPOTIFY_ACTION_ID && actionId != VOLUME_UP_ACTION_ID &&
+        actionId != VOLUME_DOWN_ACTION_ID) {
 
         HSDLogger::LogMessage("Unknown action requested.");
 
@@ -45,7 +50,9 @@ std::shared_ptr<HSDAction> SonicDeckPlugin::GetOrCreateAction(const std::string&
     auto actionInstance = std::make_shared<SonicDeckAction>(
         mConnectionManager, actionId, actionContext, actionId == NOW_PLAYING_ACTION_ID,
         actionId == PREVIOUS_TRACK_ACTION_ID || actionId == NEXT_TRACK_ACTION_ID,
-        actionId == PREVIOUS_TRACK_ACTION_ID, actionId == OPEN_SPOTIFY_ACTION_ID);
+        actionId == PREVIOUS_TRACK_ACTION_ID, actionId == OPEN_SPOTIFY_ACTION_ID,
+        actionId == VOLUME_UP_ACTION_ID || actionId == VOLUME_DOWN_ACTION_ID,
+        actionId == VOLUME_UP_ACTION_ID);
 
     actionsByContext.emplace(actionContext, actionInstance);
 

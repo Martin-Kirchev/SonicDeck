@@ -7,13 +7,14 @@ The current beta actions are:
 * open Spotify
 * play/pause song in Spotify
 * change song to previous/next in Spotify
+* change Spotify device volume up/down by 5 percentage points
 * show information about current song (song name, artist)
 
 * connect to or disconnect from the shared Spotify account through a key inspector
 
 These longer-term ideas are deferred from the January 2027 beta:
 
-* change volume up/down/mute in Spotify, subject to Spotify API support or separate Windows audio-control work
+* mute/unmute Spotify, a deferred follow-up
 * show information about current song (art)
 * show current song time (song progress)
 * turn on/off shuffle/repeat

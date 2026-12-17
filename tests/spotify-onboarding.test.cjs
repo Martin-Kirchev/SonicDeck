@@ -12,7 +12,7 @@ const localizationStrings = JSON.parse(
 const propertyInspectorPath = `${pluginPackagePath}/sonicdeck-inspector.html`;
 const propertyInspectorHtml = filesystem.readFileSync(propertyInspectorPath, 'utf8');
 
-assert.equal(pluginManifest.Actions.length, 5, 'all Spotify actions remain available');
+assert.equal(pluginManifest.Actions.length, 7, 'all Spotify actions remain available');
 
 assert.equal(pluginManifest.CodePathWin, 'SonicDeck.exe');
 
@@ -53,7 +53,7 @@ assert.equal(
     2,
 );
 
-for (const suffix of ['.previous', '.next', '.openspotify']) {
+for (const suffix of ['.previous', '.next', '.openspotify', '.volumeup', '.volumedown']) {
     assert.ok(
         pluginManifest.Actions.some((pluginAction) => pluginAction.UUID.endsWith(suffix)),
         `${suffix} action is present`,

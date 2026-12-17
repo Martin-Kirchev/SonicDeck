@@ -59,6 +59,26 @@
       "SupportedInMultiActions": false,
       "Tooltip": "Skip to the next Spotify track",
       "UUID": "com.sonicdeck.streamdock.sonicdeck.next"
+    },
+    {
+      "Icon": "images/actions/volumeUpState",
+      "Name": "Spotify Volume Up",
+      "PropertyInspectorPath": "sonicdeck-inspector.html",
+      "States": [{ "Image": "images/actions/volumeUpState" }],
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Increase the active Spotify device volume",
+      "UUID": "com.sonicdeck.streamdock.sonicdeck.volumeup"
+    },
+    {
+      "Icon": "images/actions/volumeDownState",
+      "Name": "Spotify Volume Down",
+      "PropertyInspectorPath": "sonicdeck-inspector.html",
+      "States": [{ "Image": "images/actions/volumeDownState" }],
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Decrease the active Spotify device volume",
+      "UUID": "com.sonicdeck.streamdock.sonicdeck.volumedown"
     }
   ],
   "SDKVersion": 3,

@@ -16,7 +16,8 @@ class SonicDeckAction : public HSDAction, public std::enable_shared_from_this<So
     SonicDeckAction(HSDConnectionManager* connectionManager, const std::string& actionId,
                     const std::string& actionContext, bool shouldShowTrack = false,
                     bool isTrackSkipAction = false, bool isPreviousTrackAction = false,
-                    bool shouldLaunchSpotify = false);
+                    bool shouldLaunchSpotify = false, bool isVolumeAction = false,
+                    bool shouldIncreaseVolume = false);
 
     ~SonicDeckAction() override;
 
@@ -35,6 +36,8 @@ class SonicDeckAction : public HSDAction, public std::enable_shared_from_this<So
     void togglePlayback();
 
     void skipToAdjacentTrack();
+
+    void adjustSpotifyVolume();
 
     void launchSpotify();
 
@@ -67,6 +70,10 @@ class SonicDeckAction : public HSDAction, public std::enable_shared_from_this<So
     bool isPreviousTrackAction;
 
     bool isOpenSpotifyAction;
+
+    bool isVolumeAction;
+
+    bool shouldIncreaseVolume;
 
     std::atomic<bool> isActionBusy{false};
 

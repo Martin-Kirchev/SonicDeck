@@ -14,7 +14,7 @@ The first beta is for the project owner and up to four testers who use Spotify o
 
 ## 3. What ships by January 2027
 
-The January beta will include an installable plugin with these five actions:
+The January beta will include an installable plugin with these seven actions:
 
 | Stream Dock action | What it does | Button appearance |
 |---|---|---|
@@ -22,6 +22,8 @@ The January beta will include an installable plugin with these five actions:
 | Play / Pause | Toggles playback on the user's active Spotify device. | Play or pause glyph reflects the latest known playback state. |
 | Previous Track | Requests the previous track on the active device. | Previous-track glyph. |
 | Next Track | Skips to the next track on the active device. | Next-track glyph. |
+| Volume Up | Raises the active Spotify device volume by 5 percentage points, up to 100. | Speaker-plus glyph. |
+| Volume Down | Lowers the active Spotify device volume by 5 percentage points, down to 0. | Speaker-minus glyph. |
 | Now Playing | Displays the current track title and artist. | Two-line, truncated text layout with a neutral idle state when nothing is playing. |
 
 The actions will have a consistent visual style, recognizable at Stream Dock button size, with readable labels and clear unavailable, loading, and disconnected states. Dynamic states will update without requiring the user to press a key.
@@ -56,7 +58,7 @@ When Spotify returns HTTP 429, the plugin reads the `Retry-After` seconds value 
 The January beta is ready when all of these are true:
 
 1. Every action listed in Section 3 can be added to a Stream Dock key and has its own finished icon/state design.
-2. With a connected, eligible Spotify account and an active playback device, play/pause, previous, and next commands work and report failures clearly.
+2. With a connected, eligible Spotify account and an active playback device, play/pause, previous, next, volume up, and volume down commands work and report failures clearly.
 3. Open Spotify launches or foregrounds the Spotify desktop app on the supported release platform.
 4. Now Playing shows the current track title and artist, updates on track changes, restores its text when its key reappears after a page switch, and handles no playback and unavailable metadata without showing stale details.
 5. The user can connect and disconnect Spotify through the documented flow; access tokens, refresh tokens, authorization codes, and message payloads are not written to plugin logs or included in the distributable package.
@@ -68,7 +70,7 @@ The January beta is ready when all of these are true:
 
 These ideas are not part of the January delivery commitment:
 
-- Volume Up, Volume Down, and Mute / Unmute. These need Spotify volume API support or separate Windows audio-control work, so they are deferred from the first beta.
+- Mute / Unmute; mute is deferred because it is not implemented.
 - Submission to the MiraBox plugin store. Store distribution can be reconsidered if the beta is successful and Spotify access supports a broader audience.
 - Album artwork and progress/time display.
 - Shuffle and repeat controls.
@@ -112,6 +114,8 @@ Before building every button, confirm that Sonic Deck can be made into a MiraBox
 
 **Progress (December 17, 2026):** Playback polling was shortened from two seconds to about one second, with visible playback keys still sharing the Spotify response. The updated Release build was copied into the development package and installed in the local Stream Dock plugins folder. Live Spotify authorization and playback validation remain outstanding, so Stage 1 is not complete and the beta acceptance criteria have not yet been met.
 
+**Volume controls update (December 17, 2026):** Spotify Volume Up and Spotify Volume Down have been added to the source and development package. Each press adjusts the active Spotify device volume by 5 percentage points, clamped to 0–100. The official volume endpoint requires a Premium account; live account and device validation remains outstanding.
+
 **Reliability implementation update (December 17, 2026):** Spotify API rate limits now honor `Retry-After` with a safe fallback; temporary network/server failures display an offline state and retry automatically; and failure boundaries cover polling, queued commands, OAuth sign-in, SDK callbacks, and WinHTTP handle cleanup. Release builds and the C++ helper and Node onboarding tests pass. Live Spotify commands, actual HTTP 429 responses, Wi-Fi interruption/recovery, and injected thread/transport failures have not been tested. Therefore acceptance criterion 6 is implemented but not yet verified end to end.
 
 **Ready to move on when:** the plugin has connected to Spotify, sent a command, and received playback information on the target Windows setup; the Stream Dock loader/package check is already complete. The Spotify validation portion remains open.
@@ -120,7 +124,7 @@ Before building every button, confirm that Sonic Deck can be made into a MiraBox
 
 ### Stage 2 — Build the required features (December 2026)
 
-Finish and validate the Spotify sign-in and connection flow, the five required actions, Now Playing information, button designs, and useful messages for errors or unavailable controls. The source implementation is in place; live-account validation and any fixes it surfaces remain. Do not add the deferred features from Section 6 during this stage.
+Finish and validate the Spotify sign-in and connection flow, the seven required actions, Now Playing information, button designs, and useful messages for errors or unavailable controls. The source implementation is in place; live-account validation and any fixes it surfaces remain. Do not add the deferred features from Section 6 during this stage.
 
 **Ready to move on when:** every required action in Section 3 works on the target setup, including its normal display and its unavailable or error display.
 

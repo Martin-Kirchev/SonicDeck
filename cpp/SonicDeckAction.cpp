@@ -397,10 +397,12 @@ bool bringSpotifyWindowToFront(HWND spotifyWindowHandle) {
 SonicDeckAction::SonicDeckAction(HSDConnectionManager* connectionManager,
                                  const std::string& actionId, const std::string& actionContext,
                                  bool shouldShowTrack, bool isTrackSkipAction,
-                                 bool isPreviousTrackAction, bool shouldLaunchSpotify)
+                                 bool isPreviousTrackAction, bool shouldLaunchSpotify,
+                                 bool isVolumeAction, bool shouldIncreaseVolume)
     : HSDAction(connectionManager, actionId, actionContext), trackDisplayEnabled(shouldShowTrack),
       isTrackSkipAction(isTrackSkipAction), isPreviousTrackAction(isPreviousTrackAction),
-      isOpenSpotifyAction(shouldLaunchSpotify) {
+      isOpenSpotifyAction(shouldLaunchSpotify), isVolumeAction(isVolumeAction),
+      shouldIncreaseVolume(shouldIncreaseVolume) {
 
 }
 
@@ -547,6 +549,8 @@ std::string SonicDeckAction::getPrimaryCommandTitle() const {
         return "Now Playing";
     if (isTrackSkipAction)
         return isPreviousTrackAction ? "Previous Track" : "Next Track";
+    if (isVolumeAction)
+        return shouldIncreaseVolume ? "Volume Up" : "Volume Down";
     return lastDisplayedPlaybackState.load() == 1 ? "Pause" : "Play";
 
 }
@@ -570,6 +574,9 @@ void SonicDeckAction::queuePlaybackCommand(bool isTrackCommand) {
 
             if (isTrackCommand)
                 action->skipToAdjacentTrack();
+
+            else if (action->isVolumeAction)
+                action->adjustSpotifyVolume();
 
             else
                 action->togglePlayback();
@@ -662,7 +669,7 @@ void SonicDeckAction::startPlaybackPolling() {
 
     }
 
-    else if (isTrackSkipAction) {
+    else if (isTrackSkipAction || isVolumeAction) {
 
         SetState(0);
 
@@ -716,7 +723,7 @@ void SonicDeckAction::startPlaybackPolling() {
 
                                 else {
 
-                                    if (!isTrackSkipAction)
+                                    if (!isTrackSkipAction && !isVolumeAction)
                                         SetState(0);
 
                                     SetTitle("No device found");
@@ -737,7 +744,7 @@ void SonicDeckAction::startPlaybackPolling() {
                                 if (trackDisplayEnabled)
                                     setTrackDisplay(playback);
 
-                                else if (!isTrackSkipAction) {
+                                else if (!isTrackSkipAction && !isVolumeAction) {
 
                                     if (!isPlaying && !hasContext)
                                         setNoPlaybackDisplay();
@@ -1104,6 +1111,72 @@ void SonicDeckAction::skipToAdjacentTrack() {
         SetTitle(SpotifyHelpers::createSpotifyExceptionLabel(error.what()));
 
         HSDLogger::LogMessage("Spotify track change request failed.");
+
+    }
+    isActionBusy = false;
+
+}
+
+void SonicDeckAction::adjustSpotifyVolume() {
+
+    if (isActionBusy.exchange(true))
+        return;
+    shouldPreserveCommandError = false;
+    SetTitle("Working…");
+
+    std::lock_guard playbackRequestLock(playbackRequestMutex);
+
+    try {
+
+        const auto clientId = getSpotifyClientId();
+        const auto playbackResponse = SpotifyClient::getCurrentPlayback(clientId);
+
+        if (playbackResponse.statusCode != 200) {
+
+            shouldPreserveCommandError = true;
+            SetTitle(playbackResponse.statusCode == 204 ? "No device found" :
+                     SpotifyHelpers::createSpotifyErrorLabel(playbackResponse.statusCode));
+
+        } else {
+
+            const auto playback = nlohmann::json::parse(playbackResponse.responseBody);
+            if (!playback.contains("device") || playback["device"].is_null() ||
+                !playback["device"].contains("volume_percent") ||
+                playback["device"]["volume_percent"].is_null()) {
+
+                shouldPreserveCommandError = true;
+                SetTitle("No device found");
+
+            } else {
+
+                const int currentVolume = playback["device"]["volume_percent"].get<int>();
+                const int requestedVolume = std::clamp(currentVolume +
+                    (shouldIncreaseVolume ? 5 : -5), 0, 100);
+                const std::wstring requestPath = L"/v1/me/player/volume?volume_percent=" +
+                                                 std::to_wstring(requestedVolume);
+                const auto volumeResponse = SpotifyClient::sendApiRequest(
+                    clientId, requestPath.c_str(), L"PUT", {});
+
+                SpotifyClient::invalidatePlaybackCache();
+                if (volumeResponse.statusCode < 200 || volumeResponse.statusCode >= 300) {
+
+                    shouldPreserveCommandError = true;
+                    SetTitle(SpotifyHelpers::createSpotifyErrorLabel(volumeResponse.statusCode));
+                    HSDLogger::LogMessage("Spotify volume change request failed.");
+
+                } else {
+
+                    SetTitle(getPrimaryCommandTitle());
+
+                }
+            }
+        }
+
+    } catch (const std::exception& error) {
+
+        shouldPreserveCommandError = true;
+        SetTitle(SpotifyHelpers::createSpotifyExceptionLabel(error.what()));
+        HSDLogger::LogMessage("Spotify volume change request failed.");
 
     }
     isActionBusy = false;

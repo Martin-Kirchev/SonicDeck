@@ -21,5 +21,13 @@
   "com.sonicdeck.streamdock.sonicdeck.next": {
     "Name": "Spotify Next Track",
     "Tooltip": "Skip to the next Spotify track"
+  },
+  "com.sonicdeck.streamdock.sonicdeck.volumeup": {
+    "Name": "Spotify Volume Up",
+    "Tooltip": "Increase the active Spotify device volume"
+  },
+  "com.sonicdeck.streamdock.sonicdeck.volumedown": {
+    "Name": "Spotify Volume Down",
+    "Tooltip": "Decrease the active Spotify device volume"
   }
 }
