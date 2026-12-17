@@ -34,7 +34,26 @@ std::chrono::steady_clock::time_point lastSpotifyLaunchRequestAt{};
 class PlaybackCommandExecutor {
 
   public:
-    PlaybackCommandExecutor() : commandThread(&PlaybackCommandExecutor::processCommands, this) {
+    PlaybackCommandExecutor()
+        : commandThread([this]() {
+
+              try {
+
+                  processCommands();
+
+              } catch (...) {
+
+                  try {
+
+                      HSDLogger::LogMessage("Spotify command worker stopped unexpectedly.");
+
+                  } catch (...) {
+
+                  }
+
+              }
+
+          }) {
 
     }
 
@@ -106,7 +125,23 @@ class PlaybackCommandExecutor {
 
             } catch (const std::exception&) {
 
-                HSDLogger::LogMessage("Queued Spotify command failed.");
+                try {
+
+                    HSDLogger::LogMessage("Queued Spotify command failed.");
+
+                } catch (...) {
+
+                }
+
+            } catch (...) {
+
+                try {
+
+                    HSDLogger::LogMessage("Queued Spotify command failed.");
+
+                } catch (...) {
+
+                }
 
             }
 
@@ -373,6 +408,8 @@ SonicDeckAction::~SonicDeckAction() {
 
     stopPollingThread();
 
+    stopSignInThread();
+
 }
 
 std::string SonicDeckAction::getSpotifyClientId() {
@@ -382,11 +419,33 @@ std::string SonicDeckAction::getSpotifyClientId() {
 
 void SonicDeckAction::WillAppear(const nlohmann::json&) {
 
+    try {
+
     lastDisplayedPlaybackState = -1;
 
     trackTextDisplayCache.clear();
 
     startPlaybackPolling();
+
+    } catch (...) {
+
+        try {
+
+            setSpotifyOfflineDisplay();
+
+        } catch (...) {
+
+        }
+
+        try {
+
+            HSDLogger::LogMessage("Could not initialize Spotify playback action.");
+
+        } catch (...) {
+
+        }
+
+    }
 
 }
 
@@ -395,6 +454,8 @@ void SonicDeckAction::DidReceiveSettings(const nlohmann::json&) {
 }
 
 void SonicDeckAction::SendToPlugin(const nlohmann::json& actionPayload) {
+
+    try {
 
     const auto pluginEventName = actionPayload.value("event", std::string{});
 
@@ -446,6 +507,26 @@ void SonicDeckAction::SendToPlugin(const nlohmann::json& actionPayload) {
     if (pluginEventName == "connect")
         connectSpotify();
 
+    } catch (...) {
+
+        try {
+
+            HSDLogger::LogMessage("Spotify inspector event failed.");
+
+        } catch (...) {
+
+        }
+
+        try {
+
+            SendToPropertyInspector({{"status", "Spotify request failed. Please try again."}});
+
+        } catch (...) {
+
+        }
+
+    }
+
 }
 
 void SonicDeckAction::setSpotifyAuthStatus(const std::string& statusMessage) {
@@ -481,29 +562,73 @@ void SonicDeckAction::stopPollingThread() {
 
 void SonicDeckAction::queuePlaybackCommand(bool isTrackCommand) {
 
-    const auto action = shared_from_this();
+    try {
 
-    getPlaybackCommandExecutor().submit([action, isTrackCommand]() {
+        const auto action = shared_from_this();
 
-        if (isTrackCommand)
-            action->skipToAdjacentTrack();
+        getPlaybackCommandExecutor().submit([action, isTrackCommand]() {
 
-        else
-            action->togglePlayback();
+            if (isTrackCommand)
+                action->skipToAdjacentTrack();
 
-    });
+            else
+                action->togglePlayback();
+
+        });
+
+    } catch (...) {
+
+        try {
+
+            SetTitle("Request failed");
+
+        } catch (...) {
+
+        }
+
+        try {
+
+            HSDLogger::LogMessage("Could not queue Spotify playback command.");
+
+        } catch (...) {
+
+        }
+
+    }
 
 }
 
 void SonicDeckAction::queueOpenSpotifyCommand() {
 
-    const auto action = shared_from_this();
+    try {
 
-    getPlaybackCommandExecutor().submit([action]() {
+        const auto action = shared_from_this();
 
-        action->launchSpotify();
+        getPlaybackCommandExecutor().submit([action]() {
 
-    });
+            action->launchSpotify();
+
+        });
+
+    } catch (...) {
+
+        try {
+
+            SetTitle("Launch failed");
+
+        } catch (...) {
+
+        }
+
+        try {
+
+            HSDLogger::LogMessage("Could not queue Spotify launch command.");
+
+        } catch (...) {
+
+        }
+
+    }
 
 }
 
@@ -556,9 +681,13 @@ void SonicDeckAction::startPlaybackPolling() {
                                                    : getPrimaryCommandTitle());
 
     }
+    try {
+
     playbackPollingThread = std::thread([this]() {
 
         while (!shouldStopPolling) {
+
+            try {
 
             if (!isActionBusy.load()) {
 
@@ -669,6 +798,45 @@ void SonicDeckAction::startPlaybackPolling() {
                 }
 
             }
+            } catch (const std::exception&) {
+
+                try {
+
+                    if (!shouldStopPolling)
+                        setSpotifyOfflineDisplay();
+
+                } catch (...) {
+
+                }
+
+                try {
+
+                    HSDLogger::LogMessage("Spotify playback polling failed.");
+
+                } catch (...) {
+
+                }
+
+            } catch (...) {
+
+                try {
+
+                    if (!shouldStopPolling)
+                        setSpotifyOfflineDisplay();
+
+                } catch (...) {
+
+                }
+
+                try {
+
+                    HSDLogger::LogMessage("Spotify playback polling failed.");
+
+                } catch (...) {
+
+                }
+
+            }
             for (int pollDelayIteration = 0; pollDelayIteration < 10 && !shouldStopPolling;
 
                  ++pollDelayIteration) {
@@ -678,17 +846,59 @@ void SonicDeckAction::startPlaybackPolling() {
             }
 
         }
-    });
+        });
+
+    } catch (const std::exception&) {
+
+        setSpotifyOfflineDisplay();
+
+        try {
+
+            HSDLogger::LogMessage("Could not start Spotify playback polling.");
+
+        } catch (...) {
+
+        }
+
+    } catch (...) {
+
+        setSpotifyOfflineDisplay();
+
+        try {
+
+            HSDLogger::LogMessage("Could not start Spotify playback polling.");
+
+        } catch (...) {
+
+        }
+
+    }
 
 }
 
 void SonicDeckAction::WillDisAppear(const nlohmann::json&) {
 
-    stopPollingThread();
+    try {
+
+        stopPollingThread();
+
+    } catch (...) {
+
+        try {
+
+            HSDLogger::LogMessage("Could not stop Spotify playback polling cleanly.");
+
+        } catch (...) {
+
+        }
+
+    }
 
 }
 
 void SonicDeckAction::KeyUp(const nlohmann::json&) {
+
+    try {
 
     if (isOpenSpotifyAction) {
 
@@ -714,6 +924,26 @@ void SonicDeckAction::KeyUp(const nlohmann::json&) {
         return;
     }
     queuePlaybackCommand(isTrackSkipAction);
+
+    } catch (...) {
+
+        try {
+
+            SetTitle("Request failed");
+
+        } catch (...) {
+
+        }
+
+        try {
+
+            HSDLogger::LogMessage("Spotify key event failed.");
+
+        } catch (...) {
+
+        }
+
+    }
 
 }
 

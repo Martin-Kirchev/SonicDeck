@@ -11,6 +11,36 @@ namespace SpotifyHttp {
 
 namespace {
 
+class ScopedWinHttpHandle {
+
+  public:
+    explicit ScopedWinHttpHandle(HINTERNET handleValue = nullptr) : handle(handleValue) {
+
+    }
+
+    ~ScopedWinHttpHandle() {
+
+        if (handle)
+            WinHttpCloseHandle(handle);
+
+    }
+
+    HINTERNET get() const {
+
+        return handle;
+
+    }
+
+    operator HINTERNET() const {
+
+        return handle;
+
+    }
+
+  private:
+    HINTERNET handle;
+};
+
 std::wstring toWideString(const std::string& utf8Text) {
 
     if (utf8Text.empty())
@@ -33,35 +63,29 @@ Response sendRequest(const wchar_t* hostName, const wchar_t* requestPath,
                      const std::string& requestBody, const wchar_t* additionalHeaders,
                      std::uint32_t timeoutMilliseconds) {
 
-    HINTERNET httpSession = WinHttpOpen(L"SonicDeck/0.2", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
-                                        WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    ScopedWinHttpHandle httpSession(WinHttpOpen(L"SonicDeck/0.2",
+                                                WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+                                                WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0));
 
-    if (!httpSession)
+    if (!httpSession.get())
         throw std::runtime_error("Could not initialize HTTPS");
 
     WinHttpSetTimeouts(httpSession, static_cast<int>(timeoutMilliseconds),
                        static_cast<int>(timeoutMilliseconds), static_cast<int>(timeoutMilliseconds),
                        static_cast<int>(timeoutMilliseconds));
 
-    HINTERNET httpConnection =
-        WinHttpConnect(httpSession, hostName, INTERNET_DEFAULT_HTTPS_PORT, 0);
+    ScopedWinHttpHandle httpConnection(
+        WinHttpConnect(httpSession, hostName, INTERNET_DEFAULT_HTTPS_PORT, 0));
 
-    HINTERNET httpRequest =
-        httpConnection ? WinHttpOpenRequest(httpConnection, httpMethod, requestPath, nullptr,
-                                            WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
-                                            WINHTTP_FLAG_SECURE)
-                       : nullptr;
+    ScopedWinHttpHandle httpRequest(
+        httpConnection.get() ? WinHttpOpenRequest(httpConnection, httpMethod, requestPath, nullptr,
+                                                  WINHTTP_NO_REFERER,
+                                                  WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE)
+                             : nullptr);
 
-    if (!httpRequest) {
-
-        if (httpConnection)
-            WinHttpCloseHandle(httpConnection);
-
-        WinHttpCloseHandle(httpSession);
-
+    if (!httpRequest.get())
         throw std::runtime_error("Could not create HTTPS request");
 
-    }
     std::wstring requestHeaders = L"Accept: application/json\r\n";
 
     if (!accessToken.empty())
@@ -151,13 +175,6 @@ Response sendRequest(const wchar_t* hostName, const wchar_t* requestPath,
         }
 
     }
-    WinHttpCloseHandle(httpRequest);
-
-    if (httpConnection)
-        WinHttpCloseHandle(httpConnection);
-
-    WinHttpCloseHandle(httpSession);
-
     if (!requestSucceeded)
         throw std::runtime_error("Spotify HTTPS request failed");
 

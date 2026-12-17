@@ -15,39 +15,143 @@
 #include <string>
 #include <thread>
 
+namespace {
+
+class WinsockSession {
+
+  public:
+    WinsockSession() {
+
+        if (WSAStartup(MAKEWORD(2, 2), &startupData) != 0)
+            throw std::runtime_error("Could not start local sign-in callback.");
+
+        isStarted = true;
+
+    }
+
+    ~WinsockSession() {
+
+        if (isStarted)
+            WSACleanup();
+
+    }
+
+  private:
+    WSADATA startupData{};
+
+    bool isStarted = false;
+};
+
+class ScopedSocket {
+
+  public:
+    explicit ScopedSocket(SOCKET socketHandle = INVALID_SOCKET) : socketValue(socketHandle) {
+
+    }
+
+    ~ScopedSocket() {
+
+        reset();
+
+    }
+
+    SOCKET get() const {
+
+        return socketValue;
+
+    }
+
+    void reset(SOCKET replacementSocket = INVALID_SOCKET) {
+
+        if (socketValue != INVALID_SOCKET)
+            closesocket(socketValue);
+
+        socketValue = replacementSocket;
+
+    }
+
+  private:
+    SOCKET socketValue;
+};
+
+void setAuthStatusSafely(const char* statusMessage) noexcept {
+
+    try {
+
+        SpotifyAuth::setStatus(statusMessage);
+
+    } catch (...) {
+
+    }
+
+}
+
+} // namespace
+
+void SonicDeckAction::stopSignInThread() {
+
+    std::lock_guard signInLock(signInThreadMutex);
+
+    if (signInThread.joinable()) {
+
+        SpotifyAuth::cancelSignIn();
+
+        signInThread.join();
+
+    }
+
+}
+
 void SonicDeckAction::connectSpotify() {
 
     const auto spotifyClientId = getSpotifyClientId();
+
+    std::lock_guard signInLock(signInThreadMutex);
+
+    if (SpotifyAuth::isSignInInProgress())
+        return;
+
+    if (signInThread.joinable())
+        signInThread.join();
 
     if (!SpotifyAuth::tryBeginSignIn())
         return;
     const auto signInGeneration = SpotifyAuth::generation();
 
-    setSpotifyAuthStatus("Opening Spotify sign-in in your browser…");
+    try {
 
-    std::thread([spotifyClientId, signInGeneration]() {
+        setSpotifyAuthStatus("Opening Spotify sign-in in your browser…");
 
-        const auto reportConnectionStatus = [](const std::string& statusMessage) {
+        signInThread = std::thread([spotifyClientId, signInGeneration]() {
 
-            SpotifyAuth::setStatus(statusMessage);
+        struct SignInCompletion {
+
+            ~SignInCompletion() {
+
+                SpotifyAuth::finishSignIn();
+
+            }
+
+        } signInCompletion;
+
+        const auto reportConnectionStatus = [](const char* statusMessage) {
+
+            setAuthStatusSafely(statusMessage);
 
         };
 
         try {
 
-            WSADATA winsockStartupData{};
+            WinsockSession winsockSession;
 
-            if (WSAStartup(MAKEWORD(2, 2), &winsockStartupData) != 0)
-                throw std::runtime_error("Could not start local sign-in callback.");
+            ScopedSocket callbackServerSocket(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
 
-            SOCKET callbackServerSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-
-            if (callbackServerSocket == INVALID_SOCKET)
+            if (callbackServerSocket.get() == INVALID_SOCKET)
                 throw std::runtime_error("Could not open local sign-in callback.");
 
             BOOL shouldReuseSocketAddress = TRUE;
 
-            setsockopt(callbackServerSocket, SOL_SOCKET, SO_REUSEADDR,
+            setsockopt(callbackServerSocket.get(), SOL_SOCKET, SO_REUSEADDR,
                        (const char*)&shouldReuseSocketAddress, sizeof(shouldReuseSocketAddress));
 
             sockaddr_in callbackServerAddress{};
@@ -58,13 +162,9 @@ void SonicDeckAction::connectSpotify() {
 
             inet_pton(AF_INET, "127.0.0.1", &callbackServerAddress.sin_addr);
 
-            if (bind(callbackServerSocket, (sockaddr*)&callbackServerAddress,
+            if (bind(callbackServerSocket.get(), (sockaddr*)&callbackServerAddress,
                      sizeof(callbackServerAddress)) == SOCKET_ERROR ||
-                listen(callbackServerSocket, 1) == SOCKET_ERROR) {
-
-                closesocket(callbackServerSocket);
-
-                WSACleanup();
+                listen(callbackServerSocket.get(), 1) == SOCKET_ERROR) {
 
                 throw std::runtime_error("Port 43821 is busy; close the other app and try again.");
 
@@ -87,7 +187,7 @@ void SonicDeckAction::connectSpotify() {
 
             const auto signInDeadline = std::chrono::steady_clock::now() + std::chrono::minutes(3);
 
-            SOCKET callbackClientSocket = INVALID_SOCKET;
+            ScopedSocket callbackClientSocket;
 
             std::string authorizationCode;
 
@@ -99,10 +199,6 @@ void SonicDeckAction::connectSpotify() {
 
                 if (SpotifyAuth::generation() != signInGeneration) {
 
-                    closesocket(callbackServerSocket);
-
-                    WSACleanup();
-
                     throw std::runtime_error("Spotify sign-in was cancelled.");
 
                 }
@@ -111,10 +207,6 @@ void SonicDeckAction::connectSpotify() {
 
                 if (remaining.count() <= 0) {
 
-                    closesocket(callbackServerSocket);
-
-                    WSACleanup();
-
                     throw std::runtime_error("Spotify sign-in timed out.");
 
                 }
@@ -122,7 +214,7 @@ void SonicDeckAction::connectSpotify() {
 
                 FD_ZERO(&readableSocketSet);
 
-                FD_SET(callbackServerSocket, &readableSocketSet);
+                FD_SET(callbackServerSocket.get(), &readableSocketSet);
 
                 const auto waitDurationMilliseconds = std::min<long long>(remaining.count(), 250);
 
@@ -137,20 +229,12 @@ void SonicDeckAction::connectSpotify() {
 
                 if (readableSocketCount < 0) {
 
-                    closesocket(callbackServerSocket);
-
-                    WSACleanup();
-
                     throw std::runtime_error("Spotify sign-in callback failed.");
 
                 }
-                callbackClientSocket = accept(callbackServerSocket, nullptr, nullptr);
+                callbackClientSocket.reset(accept(callbackServerSocket.get(), nullptr, nullptr));
 
-                if (callbackClientSocket == INVALID_SOCKET) {
-
-                    closesocket(callbackServerSocket);
-
-                    WSACleanup();
+                if (callbackClientSocket.get() == INVALID_SOCKET) {
 
                     throw std::runtime_error("Spotify sign-in callback failed.");
 
@@ -158,14 +242,12 @@ void SonicDeckAction::connectSpotify() {
                 char callbackRequestBuffer[8192]{};
 
                 const int callbackRequestByteCount =
-                    recv(callbackClientSocket, callbackRequestBuffer,
+                    recv(callbackClientSocket.get(), callbackRequestBuffer,
                          sizeof(callbackRequestBuffer) - 1, 0);
 
                 if (callbackRequestByteCount <= 0) {
 
-                    closesocket(callbackClientSocket);
-
-                    callbackClientSocket = INVALID_SOCKET;
+                    callbackClientSocket.reset();
 
                     continue;
 
@@ -182,12 +264,10 @@ void SonicDeckAction::connectSpotify() {
                 if (requestLineFirstSpace == std::string::npos ||
                     requestLineSecondSpace == std::string::npos) {
 
-                    SpotifyAuth::replyToBrowser(callbackClientSocket,
+                    SpotifyAuth::replyToBrowser(callbackClientSocket.get(),
                                    "Invalid Spotify sign-in callback. You can close this tab.");
 
-                    closesocket(callbackClientSocket);
-
-                    callbackClientSocket = INVALID_SOCKET;
+                    callbackClientSocket.reset();
 
                     continue;
 
@@ -203,13 +283,11 @@ void SonicDeckAction::connectSpotify() {
 
                 if (callbackState != oauthState) {
 
-                    SpotifyAuth::replyToBrowser(callbackClientSocket,
+                    SpotifyAuth::replyToBrowser(callbackClientSocket.get(),
                                    "This callback does not match the current sign-in. "
                                    "Please finish the newest Spotify sign-in tab.");
 
-                    closesocket(callbackClientSocket);
-
-                    callbackClientSocket = INVALID_SOCKET;
+                    callbackClientSocket.reset();
 
                     continue;
 
@@ -217,7 +295,7 @@ void SonicDeckAction::connectSpotify() {
                 break;
 
             }
-            closesocket(callbackServerSocket);
+            callbackServerSocket.reset();
 
             try {
 
@@ -243,7 +321,7 @@ void SonicDeckAction::connectSpotify() {
 
                 SpotifyClient::invalidatePlaybackCache();
 
-                SpotifyAuth::replyToBrowser(callbackClientSocket, "Spotify connected successfully.");
+                SpotifyAuth::replyToBrowser(callbackClientSocket.get(), "Spotify connected successfully.");
 
                 reportConnectionStatus("Spotify connected successfully.");
 
@@ -251,7 +329,7 @@ void SonicDeckAction::connectSpotify() {
 
                 const bool isSignInCanceled = SpotifyAuth::generation() != signInGeneration;
 
-                SpotifyAuth::replyToBrowser(callbackClientSocket, isSignInCanceled
+                SpotifyAuth::replyToBrowser(callbackClientSocket.get(), isSignInCanceled
                                                          ? "Spotify sign-in canceled."
                                                          : "Spotify sign-in failed. Return to "
                                                            "Stream Dock and try again.");
@@ -262,9 +340,7 @@ void SonicDeckAction::connectSpotify() {
                                              "try again.");
 
             }
-            closesocket(callbackClientSocket);
-
-            WSACleanup();
+            callbackClientSocket.reset();
 
         } catch (const std::exception&) {
 
@@ -274,13 +350,43 @@ void SonicDeckAction::connectSpotify() {
                     : "Spotify sign-in failed. Return to Stream Dock and try again.");
 
         }
+        catch (...) {
+
+            reportConnectionStatus("Spotify sign-in failed. Return to Stream Dock and try again.");
+
+        }
+
+        });
+
+    } catch (const std::exception&) {
+
         SpotifyAuth::finishSignIn();
 
-    }).detach();
+        setAuthStatusSafely("Spotify sign-in failed. Return to Stream Dock and try again.");
 
-    SendToPropertyInspector({{"status", "Opening Spotify sign-in in your browser…"},
-                             {"connected", !SpotifyClient::loadToken().empty()},
-                             {"connecting", true}});
+        return;
+
+    } catch (...) {
+
+        SpotifyAuth::finishSignIn();
+
+        setAuthStatusSafely("Spotify sign-in failed. Return to Stream Dock and try again.");
+
+        return;
+
+    }
+
+    try {
+
+        SendToPropertyInspector({{"status", "Opening Spotify sign-in in your browser…"},
+                                 {"connected", !SpotifyClient::loadToken().empty()},
+                                 {"connecting", true}});
+
+    } catch (...) {
+
+        setAuthStatusSafely("Spotify sign-in is in progress.");
+
+    }
 
 }
 

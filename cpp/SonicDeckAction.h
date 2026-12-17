@@ -82,11 +82,17 @@ class SonicDeckAction : public HSDAction, public std::enable_shared_from_this<So
 
     std::thread playbackPollingThread;
 
+    std::mutex signInThreadMutex;
+
+    std::thread signInThread;
+
     std::string getSpotifyClientId();
 
     void startPlaybackPolling();
 
     void stopPollingThread();
+
+    void stopSignInThread();
 
     void queuePlaybackCommand(bool isTrackCommand);
 
