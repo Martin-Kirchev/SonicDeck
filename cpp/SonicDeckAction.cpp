@@ -576,7 +576,8 @@ void SonicDeckAction::startPlaybackPolling() {
 
                         if (!shouldStopPolling && !isActionBusy.load()) {
 
-                            if (playbackResponse.statusCode == 200)
+                            if (playbackResponse.statusCode == 200 ||
+                                playbackResponse.statusCode == 204)
                                 shouldPreserveCommandError = false;
 
                             if (playbackResponse.statusCode == 204) {
@@ -625,7 +626,10 @@ void SonicDeckAction::startPlaybackPolling() {
                                 const auto errorLabel = SpotifyHelpers::createSpotifyErrorLabel(
                                     playbackResponse.statusCode);
 
-                                if (trackDisplayEnabled)
+                                if (errorLabel == "Spotify offline")
+                                    setSpotifyOfflineDisplay();
+
+                                else if (trackDisplayEnabled)
                                     setTrackStatusDisplay(errorLabel);
 
                                 else
@@ -641,7 +645,10 @@ void SonicDeckAction::startPlaybackPolling() {
                             const auto errorLabel =
                                 SpotifyHelpers::createSpotifyExceptionLabel(error.what());
 
-                            if (trackDisplayEnabled)
+                            if (errorLabel == "Spotify offline")
+                                setSpotifyOfflineDisplay();
+
+                            else if (trackDisplayEnabled)
                                 setTrackStatusDisplay(errorLabel);
 
                             else
@@ -923,6 +930,29 @@ void SonicDeckAction::setTrackStatusDisplay(const std::string& statusMessage) {
     }
 
     SetTitle(statusMessage);
+
+}
+
+void SonicDeckAction::setSpotifyOfflineDisplay() {
+
+    shouldPreserveCommandError = false;
+
+    if (trackDisplayEnabled) {
+
+        setTrackStatusDisplay("Spotify offline");
+
+        return;
+
+    }
+    if (!isTrackSkipAction) {
+
+        lastDisplayedPlaybackState = 0;
+
+        SetState(0);
+
+    }
+
+    SetTitle("Spotify offline");
 
 }
 

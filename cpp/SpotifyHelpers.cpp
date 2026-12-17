@@ -176,6 +176,8 @@ std::string encodeBase64Url(const unsigned char* inputBytes, std::size_t inputBy
 
 std::string createSpotifyErrorLabel(unsigned int httpStatusCode) {
 
+    if (httpStatusCode == 0)
+        return "Spotify offline";
     if (httpStatusCode == 401)
         return "Sign in";
     if (httpStatusCode == 403)

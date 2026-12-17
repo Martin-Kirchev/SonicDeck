@@ -56,6 +56,8 @@ class SonicDeckAction : public HSDAction, public std::enable_shared_from_this<So
 
     void setTrackStatusDisplay(const std::string& statusMessage);
 
+    void setSpotifyOfflineDisplay();
+
     TrackTextDisplayCache trackTextDisplayCache;
 
     bool trackDisplayEnabled;

@@ -48,6 +48,9 @@ int main() {
 
     verifyCondition(createSpotifyErrorLabel(503) == "Spotify offline", "5xx label");
 
+    verifyCondition(createSpotifyErrorLabel(0) == "Spotify offline",
+                    "network failure label");
+
     verifyCondition(createSpotifyErrorLabel(400) == "Request failed",
                     "default HTTP label");
 

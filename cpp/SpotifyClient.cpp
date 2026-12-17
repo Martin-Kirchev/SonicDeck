@@ -234,8 +234,21 @@ SpotifyHttp::Response getCurrentPlayback(const std::string& clientId) {
     if (playbackCache.valid && playbackCache.clientId == clientId &&
         std::chrono::steady_clock::now() - playbackCache.updated < std::chrono::milliseconds(900))
         return playbackCache.response;
-    const auto playbackResponse = sendApiRequest(clientId, L"/v1/me/player", L"GET", {},
-                                                 nullptr, 3000);
+    SpotifyHttp::Response playbackResponse;
+
+    try {
+
+        playbackResponse = sendApiRequest(clientId, L"/v1/me/player", L"GET", {}, nullptr,
+                                          3000);
+
+    } catch (const std::exception& error) {
+
+        if (SpotifyHelpers::createSpotifyExceptionLabel(error.what()) != "Spotify offline")
+            throw;
+
+        playbackResponse.statusCode = 0;
+
+    }
 
     playbackCache.clientId = clientId;
 
