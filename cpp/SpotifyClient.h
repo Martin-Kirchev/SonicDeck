@@ -20,6 +20,13 @@ std::string exchangeAuthorizationCode(const std::string& clientId,
 std::string getAccessToken(const std::string& clientId,
                            std::uint32_t timeoutMilliseconds = 15000);
 
+SpotifyHttp::Response sendApiRequest(const std::string& clientId,
+                                     const wchar_t* requestPath,
+                                     const wchar_t* httpMethod,
+                                     const std::string& requestBody = {},
+                                     const wchar_t* additionalHeaders = nullptr,
+                                     std::uint32_t timeoutMilliseconds = 15000);
+
 SpotifyHttp::Response getCurrentPlayback(const std::string& clientId);
 
 void invalidatePlaybackCache();

@@ -142,6 +142,43 @@ std::string getAccessToken(const std::string& clientId, std::uint32_t timeoutMil
     return cachedAccessToken;
 }
 
+SpotifyHttp::Response sendApiRequest(const std::string& clientId,
+                                     const wchar_t* requestPath,
+                                     const wchar_t* httpMethod,
+                                     const std::string& requestBody,
+                                     const wchar_t* additionalHeaders,
+                                     std::uint32_t timeoutMilliseconds) {
+
+    auto accessToken = getAccessToken(clientId, timeoutMilliseconds);
+
+    auto response = SpotifyHttp::sendRequest(L"api.spotify.com", requestPath, httpMethod,
+                                             accessToken, requestBody, additionalHeaders,
+                                             timeoutMilliseconds);
+
+    if (response.statusCode != 401)
+        return response;
+
+    {
+        std::lock_guard accessTokenCacheLock(accessTokenMutex);
+
+        if (cachedClientId == clientId && cachedAccessToken == accessToken) {
+
+            cachedClientId.clear();
+
+            cachedAccessToken.clear();
+
+            cachedAccessTokenExpiry = {};
+
+        }
+    }
+
+    accessToken = getAccessToken(clientId, timeoutMilliseconds);
+
+    return SpotifyHttp::sendRequest(L"api.spotify.com", requestPath, httpMethod,
+                                    accessToken, requestBody, additionalHeaders,
+                                    timeoutMilliseconds);
+}
+
 SpotifyHttp::Response getCurrentPlayback(const std::string& clientId) {
 
     auto& playbackCache = getSharedPlaybackCache();
@@ -151,10 +188,8 @@ SpotifyHttp::Response getCurrentPlayback(const std::string& clientId) {
     if (playbackCache.valid && playbackCache.clientId == clientId &&
         std::chrono::steady_clock::now() - playbackCache.updated < std::chrono::milliseconds(1900))
         return playbackCache.response;
-    const auto accessToken = getAccessToken(clientId, 3000);
-
-    const auto playbackResponse = SpotifyHttp::sendRequest(
-        L"api.spotify.com", L"/v1/me/player", L"GET", accessToken, {}, nullptr, 3000);
+    const auto playbackResponse = sendApiRequest(clientId, L"/v1/me/player", L"GET", {},
+                                                 nullptr, 3000);
 
     playbackCache.clientId = clientId;
 

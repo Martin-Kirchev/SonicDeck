@@ -840,12 +840,10 @@ void SonicDeckAction::skipToAdjacentTrack() {
 
     try {
 
-        const auto accessToken = SpotifyClient::getAccessToken(getSpotifyClientId());
-
-        const auto trackChangeResponse = SpotifyHttp::sendRequest(
-            L"api.spotify.com",
+        const auto trackChangeResponse = SpotifyClient::sendApiRequest(
+            getSpotifyClientId(),
             isPreviousTrackAction ? L"/v1/me/player/previous" : L"/v1/me/player/next", L"POST",
-            accessToken, {});
+            {});
 
         SpotifyClient::invalidatePlaybackCache();
 
@@ -1019,14 +1017,12 @@ void SonicDeckAction::togglePlayback() {
 
     bool shouldPlaybackBeActive = false;
 
-    std::string accessToken;
-
-    auto resumeWithoutSnapshot = [this, &accessToken]() {
+    auto resumeWithoutSnapshot = [this, &spotifyClientId]() {
 
         // If Spotify has a remembered playback context, this resumes it even
         // when GET /me/player currently has no snapshot.
-        const auto resumeResponse =
-            SpotifyHttp::sendRequest(L"api.spotify.com", L"/v1/me/player/play", L"PUT", accessToken, {});
+        const auto resumeResponse = SpotifyClient::sendApiRequest(
+            spotifyClientId, L"/v1/me/player/play", L"PUT", {});
 
         SpotifyClient::invalidatePlaybackCache();
 
@@ -1041,10 +1037,8 @@ void SonicDeckAction::togglePlayback() {
 
     try {
 
-        accessToken = SpotifyClient::getAccessToken(spotifyClientId);
-
-        const auto playbackResponse =
-            SpotifyHttp::sendRequest(L"api.spotify.com", L"/v1/me/player", L"GET", accessToken, {});
+        const auto playbackResponse = SpotifyClient::sendApiRequest(
+            spotifyClientId, L"/v1/me/player", L"GET", {});
 
         if (playbackResponse.statusCode == 204) {
 
@@ -1081,10 +1075,10 @@ void SonicDeckAction::togglePlayback() {
 
         try {
 
-            const auto playbackCommandResponse = SpotifyHttp::sendRequest(
-                L"api.spotify.com",
+            const auto playbackCommandResponse = SpotifyClient::sendApiRequest(
+                spotifyClientId,
                 shouldPlaybackBeActive ? L"/v1/me/player/play" : L"/v1/me/player/pause", L"PUT",
-                accessToken, {});
+                {});
 
             SpotifyClient::invalidatePlaybackCache();
 
@@ -1114,8 +1108,8 @@ void SonicDeckAction::togglePlayback() {
 
                 try {
 
-                    const auto confirmedPlaybackResponse = SpotifyHttp::sendRequest(
-                        L"api.spotify.com", L"/v1/me/player", L"GET", accessToken, {});
+                    const auto confirmedPlaybackResponse = SpotifyClient::sendApiRequest(
+                        spotifyClientId, L"/v1/me/player", L"GET", {});
 
                     playbackMatchesRequestedState =
                         confirmedPlaybackResponse.statusCode == 200
